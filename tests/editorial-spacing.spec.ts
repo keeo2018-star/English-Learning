@@ -31,7 +31,8 @@ test('six matched editorial comparison scenes at 390px',async({page})=>{
  await page.setViewportSize({width:390,height:844});const state=await fixture(page);const sheet=await open(page);
  await shot(page,'pronunciation');await sectionShot(sheet,'Definitions','definitions',page);
  await summary(sheet,'Definitions').click();await sectionShot(sheet,'More examples','bilingual-examples',page);
- await sectionShot(sheet,'Learning notes','expanded-sections',page);await expect(sheet.getByRole('button',{name:'Check again'})).toBeVisible();
+ const aiAction=sheet.getByRole('button',{name:'Check again',exact:true});
+ await expect(aiAction).toContainText('AI unavailable');await aiAction.scrollIntoViewIfNeeded();await shot(page,'ai-unavailable');
  await sheet.getByRole('button',{name:'Close',exact:true}).click();await page.goto('/auth');
  await page.getByRole('button',{name:'Settings for French'}).click();await page.getByRole('dialog',{name:'Language settings'}).getByRole('button',{name:'Done',exact:true}).click();await shot(page,'profile');
  await page.goto('/discover');await expect(page.getByRole('heading',{name:'Your next 10.',exact:true})).toBeVisible();await shot(page,'discover');

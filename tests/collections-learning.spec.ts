@@ -127,7 +127,7 @@ for(const width of [320,375,390,430,768,1440])test(`compact headers, consistent 
  test.skip(!cloudUrl);await page.setViewportSize({width,height:700});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{many:true});let icons:string[]=[];
  for(const [path,title,tab]of [['/add','Add.','Add'],['/review?mode=random','Review.','Review'],['/library','Library.','Review'],['/discover','Discover.','Discover'],['/auth','Profile.','Profile']]){
   await page.goto(path);await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();const header=page.locator('.learning-header');await expect(header).toHaveCSS('position','sticky');await expect(page.locator('.wb-masthead')).toHaveCount(0);await expect(page.locator('h1')).toHaveCount(1);
-  const nav=page.getByRole('navigation',{name:'Main navigation'});await expect(nav.getByRole('link')).toHaveCount(5);const active=nav.getByRole('link',{name:tab,exact:true});await expect(active).toHaveAttribute('aria-current','page');await expect(active.locator('span').first()).toHaveCSS('background-color','rgb(22, 22, 22)');await expect(active.locator('span').first()).toHaveCSS('border-radius','50%');const paths=await nav.locator('svg path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')||''));if(!icons.length)icons=paths;else expect(paths).toEqual(icons);expect(paths[3]).toContain('M20 11a8');expect(paths[4]).toContain('M16 7');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});await expect(nav.getByRole('link')).toHaveCount(5);const active=nav.getByRole('link',{name:tab,exact:true});await expect(active).toHaveAttribute('aria-current','page');await expect(active.locator('span').first()).toHaveCSS('background-color','rgb(23, 23, 23)');await expect(active.locator('span').first()).toHaveCSS('border-radius','50%');const paths=await nav.locator('svg path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')||''));if(!icons.length)icons=paths;else expect(paths).toEqual(icons);expect(paths[3]).toContain('M20 11a8');expect(paths[4]).toContain('M16 7');
   if(path==='/library'){await page.locator('.word-row').last().scrollIntoViewIfNeeded();const y=(await header.boundingBox())!.y;expect(y).toBeGreaterThanOrEqual(0);expect(y).toBeLessThan(2);await page.locator('.library-back').scrollIntoViewIfNeeded();}
   if(path==='/auth')await expect(languageTrigger(page)).toHaveCount(0);else {await languageTrigger(page).click();await expect(page.getByRole('menuitemradio',{name:'French',exact:true})).toContainText('French');await page.keyboard.press('Escape');await expect(languageTrigger(page)).toBeFocused();}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -157,8 +157,9 @@ test('AI candidates update all learning content without replacing notes or issui
  let calls=0;
  await page.route('**/api/ai-dictionary',async route=>{
   if(route.request().method()==='GET')return route.fulfill({json:{available:true}});
-  calls++;
   const body=route.request().postDataJSON();
+  if(body.mode==='enrichment-cache')return route.fulfill({json:{available:true,result:null}});
+  calls++;
   expect(body).toMatchObject({q:'荷花',target:'en',explanation:'zh-CN',context:'Pond plants'});
   expect(JSON.stringify(body)).not.toContain('Private note');
   return route.fulfill({json:{result:{ambiguous:false,candidates:[
