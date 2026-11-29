@@ -67,3 +67,48 @@ test('Single-use internal code raises only the owner limit to 50 without resetti
     assert.equal(await reserve('d'.repeat(64)),'limited');
   } finally { await db.close(); }
 });
+
+for (const addRedemptionFirst of [false, true]) {
+  test(`All accounts have a 50-request limit without redemption (legacy code schema: ${addRedemptionFirst})`, async () => {
+    const db = new PGlite();
+    try {
+      await db.exec(`create role anon; create role authenticated; create schema auth;
+        create table auth.users(id uuid primary key);
+        create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+        insert into auth.users values('${A}'),('${B}');`);
+      const apply = async file => db.exec(await fs.readFile(new URL('../../supabase/'+file,import.meta.url),'utf8'));
+      await apply('schema.sql');
+      await apply('migrations/20261124_ai_dictionary.sql');
+      if (addRedemptionFirst) await apply('migrations/20261128104257_ai_quota_redemption.sql');
+      await db.query(`insert into public.noted_ai_user_usage(user_id,day,calls)
+        values ($1,(now() at time zone 'UTC')::date,5), ($2,(now() at time zone 'UTC')::date,5)`,[A,B]);
+      await apply('migrations/20261129003902_universal_ai_daily_limit.sql');
+      const switchRole = user => db.exec(`reset role; select set_config('request.jwt.claim.sub','${user||''}',false); set role ${user?'authenticated':'anon'};`);
+      const reserve = async hash => (await db.query('select noted_ai_reserve($1) result',[hash])).rows[0].result;
+      await switchRole(null);
+      await assert.rejects(reserve('a'.repeat(64)), /permission/);
+      for (const owner of [A,B]) {
+        await switchRole(owner);
+        if (addRedemptionFirst) await assert.rejects(db.query("select public.noted_ai_redeem_code('654321')"), /permission/);
+        const hash = 'a'.repeat(64);
+        const job = await reserve(hash);
+        assert.equal(job.status,'reserved');
+        await db.query('select noted_ai_finish($1,$2,$3)',[hash,job.lease,'{}']);
+        assert.equal((await reserve(hash)).status,'cached');
+        await db.exec('reset role');
+        assert.equal((await db.query('select calls from public.noted_ai_user_usage where user_id=$1',[owner])).rows[0].calls,6);
+      }
+      await db.query('update public.noted_ai_user_usage set calls=49,last_at=null where user_id=$1',[A]);
+      await switchRole(A);
+      assert.equal((await reserve('b'.repeat(64))).status,'reserved');
+      await db.exec('reset role');
+      await db.exec('update public.noted_ai_user_usage set last_at=null;');
+      await switchRole(A);
+      assert.equal((await reserve('c'.repeat(64))).status,'limited');
+      await db.exec('reset role');
+      await db.exec('update public.noted_ai_project_usage set calls=50;');
+      await switchRole(B);
+      assert.equal((await reserve('d'.repeat(64))).status,'limited');
+    } finally { await db.close(); }
+  });
+}

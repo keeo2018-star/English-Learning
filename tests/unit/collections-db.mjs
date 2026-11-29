@@ -210,3 +210,39 @@ test('Collections additive migration preserves English vocabulary/history and en
     });
   } finally { await db.close(); }
 });
+
+test('Only owners can remove empty non-default Collections', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon;create role authenticated;create schema auth;
+      create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+      insert into auth.users values('${A}'),('${B}');`);
+    await db.exec(await read('supabase/schema.sql'));
+    await db.exec('grant all on public.words to authenticated;');
+    for (const file of ['20261104_learning_activity','20261107_discover','20261108_continuous_discover']) {
+      await db.exec(await read('supabase/migrations/'+file+'.sql'));
+    }
+    await db.exec(await read('supabase/migrations/20261125_collections_foundation.sql'));
+    await db.exec(await read('supabase/migrations/20261129004130_remove_empty_learning_collection.sql'));
+    const newCollection = async (owner, lang) => (await db.query(`insert into public.learning_collections(user_id,target_language,explanation_language)
+      values($1,$2,'zh-CN') returning id`, [owner,lang])).rows[0].id;
+    const empty = await newCollection(A,'fr');
+    const filled = await newCollection(A,'es');
+    const other = await newCollection(B,'zh-CN');
+    const original = (await db.query("select id from public.learning_collections where user_id=$1 and target_language='en'",[A])).rows[0].id;
+    await db.query("insert into public.words(user_id,word,meaning,collection_id) values($1,'hola','你好',$2)",[A,filled]);
+    const remove = async id => (await db.query('select public.noted_remove_empty_collection($1) removed',[id])).rows[0].removed;
+    await db.exec('set role anon');
+    await assert.rejects(remove(empty),/permission/);
+    await db.exec(`reset role;select set_config('request.jwt.claim.sub','${A}',false);set role authenticated;`);
+    assert.equal(await remove(other),false);
+    assert.equal(await remove(original),false);
+    await assert.rejects(remove(filled),/foreign key constraint/);
+    await assert.rejects(db.query('delete from public.learning_collections where id=$1',[empty]),/permission/);
+    assert.equal(await remove(empty),true);
+    assert.equal(await remove(empty),false);
+    await db.exec('reset role');
+    assert.equal((await db.query("select meaning from public.words where collection_id=$1",[filled])).rows[0].meaning,'你好');
+  } finally { await db.close(); }
+});

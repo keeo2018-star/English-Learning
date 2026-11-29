@@ -146,3 +146,5 @@ form.unified[data-idle="true"] > .queryArea { align-self:start; }
   background-position: right 6px center;
   font-size: var(--wb-size-small);
 }
+
+.previewPronunciation { display:flex; align-items:center; }

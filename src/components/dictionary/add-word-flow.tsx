@@ -1,6 +1,7 @@
 "use client";
 import {Disclosure} from '@/components/ui/disclosure';
 import {senseEvidence} from '@/lib/learning-quality';
+import {PronunciationControl} from './pronunciation-control';
 import {VocabularyTitle} from '@/components/ui/vocabulary-title';
 import {Icon,IconButton} from '@/components/ui/icon';
 import {Sheet} from '@/components/ui/sheet';
@@ -377,6 +378,9 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       {word&&!overItem&&<VocabularyTitle text={word} fit/>}
       <IconButton icon="pencil" label="Edit vocabulary" className={styles.editExpression} aria-expanded={editingExpression}
         onClick={()=>setEditingExpression(!editingExpression)} disabled={busy||resolving}/>
+    </div>}
+    {word&&!overItem&&!editingExpression&&<div className={styles.previewPronunciation}>
+      <PronunciationControl text={word} language={target} accent={collection?.preferences.accent==='US'?'US':'UK'} compact showErrors/>
     </div>}
     {editingExpression&&<ImeTextarea aria-label="Vocabulary expression" rows={1} value={word} readOnly={busy||resolving}
       onValueChange={value=>{

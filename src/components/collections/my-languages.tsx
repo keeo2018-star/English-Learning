@@ -33,11 +33,13 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
   const [notice, setNotice] = useState('');
   const opener=useRef<HTMLButtonElement|null>(null);
   const [panel, setPanel] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const removing = useRef(false);
   const [ordering, setOrdering] = useState(false);
   const [target, setTarget] = useState<TargetLanguage>('fr');
   const row = state.collections.find(item => item.id === panel);
   const dismissNotice = useCallback(() => setNotice(''), []);
-  const close = () => { setPanel(null); setError(''); setNotice(''); };
+  const close = () => { setConfirmRemove(false); setPanel(null); setError(''); setNotice(''); };
 
   async function change(item: LearningCollection, changes: Record<string, unknown>) {
     if (!supabase || busy) return;
@@ -77,6 +79,34 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
     } finally { setBusy(false); }
   }
 
+  async function remove(item: LearningCollection) {
+    if (!supabase || busy || removing.current) return;
+    removing.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await supabase.rpc('noted_remove_empty_collection', { p_id: item.id });
+      if (result.error) throw result.error;
+      if (result.data !== true) throw new Error('Collection could not be removed');
+      if (item.id === state.active?.id) {
+        const next = state.collections.find(collection => collection.id !== item.id);
+        if (next) state.select(next.id);
+      }
+      state.refresh();
+      close();
+      setNotice('Language removed');
+    } catch (failure) {
+      const code = (failure as { code?: string }).code;
+      setError(code === '23503'
+        ? 'This language contains saved words or learning records and cannot be removed.'
+        : code === 'PGRST202' ? 'Language removal is currently unavailable.'
+        : 'Could not remove this language. Please try again.');
+    } finally {
+      removing.current = false;
+      setBusy(false);
+    }
+  }
+
   async function move(index: number) {
     if (!supabase || busy || index < 1) return;
     const ids = state.collections.map(item => item.id);
@@ -94,6 +124,7 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
 
   const active = row?.id === state.active?.id;
   const name = row && learningLanguages[row.target_language].label;
+  const canRemove = row && !(row.target_language === 'en' && row.explanation_language === 'zh-CN');
 
   return <section aria-label="My Languages" className="my-languages" data-input-modality={inputModality} data-ordering={ordering||undefined}>
     <div className="wb-section-heading">
@@ -147,8 +178,13 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
       </form>
     </Sheet>}
 
-    {row && <Sheet title="Language settings" busy={busy} onClose={close} returnFocus={opener}>
-      <div className="language-sheet-fields wb-language-settings">
+    {row && <Sheet title={confirmRemove?'Remove language?':'Language settings'} busy={busy} onClose={close} returnFocus={opener}>
+      {confirmRemove ? <div className="language-sheet-fields wb-language-settings">
+        <p>Remove {name} from My Languages? Only languages without saved words or learning records can be removed.</p>
+        {error && <p role="alert">{error}</p>}
+        <Button variant="secondary" disabled={busy} onClick={()=>{setConfirmRemove(false);setError('');}}>Cancel</Button>
+        <Button variant="destructive" disabled={busy} onClick={()=>void remove(row)}>{busy?'Removing…':'Remove language'}</Button>
+      </div> : <div className="language-sheet-fields wb-language-settings">
         <p className="wb-sheet-identity"><LanguageMark language={row.target_language}/><strong>{name}</strong></p>
         <div className="wb-setting-field">Explanation language
           <LanguagePicker plain align="start" label={`Explanation language for ${name}`} value={row.explanation_language}
@@ -172,8 +208,9 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
             Set as active language
           </Button>}
         {error && <p role="alert">{error}</p>}
+        {canRemove&&<button type="button" className="text-button" disabled={busy} onClick={()=>{setError('');setConfirmRemove(true);}}>Remove language</button>}
         <Button disabled={busy} onClick={close}>Done</Button>
-      </div>
+      </div>}
     </Sheet>}
     {error && !panel && <p role="alert">{error}</p>}
     {notice && <Toast message={notice} onDismiss={dismissNotice}/>}
