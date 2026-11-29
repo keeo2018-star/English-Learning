@@ -87,10 +87,10 @@ test('Profile settings persist independently and ordering stays separate from pr
  await expect(french).toContainText('English explanations');
  await expect(french).toBeFocused();
  await page.getByRole('button',{name:'Edit order',exact:true}).click();
- await page.getByRole('button',{name:'Move French up',exact:true}).click();
+ await page.getByRole('button',{name:'Move French up',exact:true}).press('Enter');
  await expect(page.locator('.wb-language-row').first()).toContainText('French');
  await expect(page.locator('.wb-language-row').first().locator('.wb-language-mark')).toHaveCSS('background-color','rgb(181, 212, 244)');
- await page.getByRole('button',{name:'Done ordering',exact:true}).click();
+ await page.getByRole('button',{name:'Done',exact:true}).click();
  expect(f.collections.find(c=>c.target_language==='en')!.proficiency_level).toBe('unspecified');
  await page.getByRole('button',{name:'Calendar language'}).click();
  await page.getByRole('menuitemradio',{name:'English',exact:true}).click();

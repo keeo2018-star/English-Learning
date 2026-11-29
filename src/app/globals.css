@@ -1176,7 +1176,7 @@ button[data-rating-lock=true]:disabled { opacity: 1; }
 .wb-switch:focus-visible { outline: 2px solid var(--wb-black); outline-offset: 2px; }
 .wb-segments {
   display: inline-flex; align-items: stretch; flex-wrap: wrap; gap: var(--wb-space-1);
-  padding: 3px; border: var(--wb-divider); background: var(--wb-grey); border-radius: var(--wb-radius-pill); max-width: 100%;
+  padding: 3px; border: 0; background: var(--wb-grey); border-radius: var(--wb-radius-pill); max-width: 100%;
 }
 .wb-segments .wb-selectable { min-height: var(--wb-touch); padding: 8px 12px; border: 0; border-radius: var(--wb-radius-pill); font-size: var(--wb-size-small); }
 .wb-calendar-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--wb-space-2); }
@@ -1380,3 +1380,23 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 .wb-inline-status { margin:0;font-size:var(--wb-size-small);line-height:var(--wb-reading-line-height); }
 .wb-disclosure > summary svg { flex:none; }
 .wb-disclosure > summary:focus-visible { outline:2px solid var(--wb-black);outline-offset:-2px;border-radius:8px; }
+
+.wb-segments .wb-button[data-button-variant] { border-color: transparent; background: transparent; color: var(--wb-black); }
+.wb-segments .wb-button[aria-pressed="true"][data-button-variant] { background: var(--wb-black); color: var(--wb-white); }
+.wb-language-row > svg { margin-inline: 14px; }
+.wb-order-actions { position: relative; }
+.wb-order-handle { touch-action: none; cursor: grab; }
+.wb-order-handle:active { cursor: grabbing; }
+.wb-language-list [data-drop-target] { background: var(--wb-grey); border-radius: var(--wb-radius-small); }
+.wb-order-alternatives:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.wb-order-alternatives:focus-within {
+  position: absolute; inset-inline-end: 0; top: 100%; z-index: 1;
+  display: flex; white-space: nowrap; padding: var(--wb-space-1);
+  background: var(--wb-grey); border-radius: var(--wb-radius-small);
+}
+.wb-language-settings .language-trigger.language-trigger, .wb-language-settings .wb-select {
+  min-height: 38px; padding-block: 6px;
+}
+.wb-language-settings .wb-switch-row { gap: var(--wb-space-2); }
+.wb-language-settings .wb-settings-action { justify-self: start; }
+.wb-language-settings .wb-remove-language { color: var(--wb-black); }

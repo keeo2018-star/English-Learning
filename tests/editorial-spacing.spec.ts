@@ -59,7 +59,7 @@ test('Profile pointer restoration stays quiet, keyboard focus remains visible, o
  await row.click();await page.getByRole('dialog',{name:'Language settings'}).getByRole('button',{name:'Done',exact:true}).click();await expect(row).toBeFocused();await expect(row).toHaveCSS('outline-style','none');
  await row.press('Tab');await page.keyboard.press('Shift+Tab');await expect(row).toBeFocused();await expect(row).toHaveCSS('outline-style','solid');
  await row.press('Enter');await page.keyboard.press('Escape');await expect(row).toBeFocused();await expect(row).toHaveCSS('outline-style','solid');
- const active=page.getByRole('button',{name:'Settings for English'});await expect(active).toContainText('Active');await page.getByRole('button',{name:'Edit order'}).click();await expect(page.getByRole('button',{name:'Move French up'})).toBeVisible();await page.getByRole('button',{name:'Done ordering'}).click();
+ const active=page.getByRole('button',{name:'Settings for English'});await expect(active).toContainText('Active');await page.getByRole('button',{name:'Edit order'}).click();await expect(page.getByRole('button',{name:'Move French up'})).toBeVisible();await page.getByRole('button',{name:'Done'}).click();
  await page.locator('.calendar-note').scrollIntoViewIfNeeded();const bottom=(await page.locator('.calendar-note').boundingBox())!,nav=(await page.getByRole('navigation',{name:'Main navigation'}).boundingBox())!;expect(bottom.y+bottom.height).toBeLessThanOrEqual(nav.y);
 });
 
