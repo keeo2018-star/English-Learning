@@ -59,7 +59,7 @@ for (const width of [320, 390, 1440]) {
     const sheet = page.getByRole('dialog');
     if (baseline) {
       await sheet.locator('summary').filter({ hasText: 'Learning notes' }).click();
-      await sheet.getByText('Suggested collocations').waitFor();
+      await sheet.getByText('Collocations').waitFor();
       if (photos) await page.screenshot({ path: `${photos}/before-${browserName}-dictionary-${width}.png` });
       return;
     }
@@ -80,7 +80,7 @@ for (const width of [320, 390, 1440]) {
     expect(state.generation()).toBe(0);
     await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'Dictionary for incisive', exact: true }).click();
-    await expect(sheet.getByText('Suggested collocations')).toBeVisible();
+    await expect(sheet.getByText('Collocations')).toBeVisible();
     await expect(aiMeaning).toHaveCount(0);
     expect(state.generation()).toBe(0);
   });

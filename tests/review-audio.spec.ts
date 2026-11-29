@@ -56,9 +56,13 @@ test.describe('review recording lifecycle', () => {
     expect(log[1].src).toMatch(/^blob:/);
     expect(calls.files.filter(src => src.includes('word=world'))).toHaveLength(1);
     expect(calls.filter(word => word === 'world')).toHaveLength(1);
+    expect(calls.filter(word => word === 'hello')).toHaveLength(1);
     await page.reload();
     await expect.poll(async () => (await plays(page)).length).toBe(1);
-    expect(calls.filter(word => word === 'hello')).toHaveLength(1); // Session URL cache survives reload.
+    // The full example reference is prefetched once per page load. This
+    // additional lookup must not cause a second pronunciation.
+    await expect.poll(() => calls.filter(word => word === 'hello').length).toBe(2);
+    expect(await plays(page)).toHaveLength(1);
   });
   test('blocked autoplay resumes on the first reveal gesture without errors or duplicate reveal playback', async ({ page }) => {
     await setup(page, true); await page.goto('/review');

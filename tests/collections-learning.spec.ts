@@ -51,7 +51,7 @@ test('Chinese resolves to French, manual meanings survive stale lookup, and Fren
  });await page.getByRole('button',{name:'Dictionary for profiter de cette occasion',exact:true}).click();
  const reference=page.getByRole('dialog');
  await expect(reference).toContainText('把握这个机会');
- await reference.locator('summary').filter({hasText:'Definitions / Other meanings'}).click();await expect(reference).toContainText('Take advantage of this opportunity.');
+ await reference.locator('summary').filter({hasText:'Definitions'}).click();await expect(reference).toContainText('Take advantage of this opportunity.');
  await expect(reference.getByRole('link',{name:'Wiktionary contributors'})).toBeVisible();expect(f.dictionaryCalls()).toBe(before);expect(f.lookups.some(request=>request.target==='fr')).toBe(true);
 });
 
@@ -87,10 +87,19 @@ test('Profile settings persist independently and ordering stays separate from pr
  await expect(french).toContainText('English explanations');
  await expect(french).toBeFocused();
  await page.getByRole('button',{name:'Edit order',exact:true}).click();
- await page.getByRole('button',{name:'Move French up',exact:true}).click();
+ await page.getByRole('button',{name:'Move French up',exact:true}).press('Enter');
  await expect(page.locator('.wb-language-row').first()).toContainText('French');
  await expect(page.locator('.wb-language-row').first().locator('.wb-language-mark')).toHaveCSS('background-color','rgb(181, 212, 244)');
- await page.getByRole('button',{name:'Done ordering',exact:true}).click();
+ const englishHandle=page.getByRole('button',{name:'Reorder English'});
+ const englishBox=(await englishHandle.boundingBox())!;
+ const firstBox=(await page.locator('.wb-language-row').first().boundingBox())!;
+ await page.mouse.move(englishBox.x+englishBox.width/2,englishBox.y+englishBox.height/2);
+ await page.mouse.down();
+ await page.mouse.move(englishBox.x+englishBox.width/2,firstBox.y+firstBox.height/2,{steps:4});
+ await page.mouse.up();
+ await expect(page.locator('.wb-language-row').first()).toContainText('English');
+ await expect(page.locator('.wb-language-row').last()).toContainText('Active');
+ await page.getByRole('button',{name:'Done',exact:true}).click();
  expect(f.collections.find(c=>c.target_language==='en')!.proficiency_level).toBe('unspecified');
  await page.getByRole('button',{name:'Calendar language'}).click();
  await page.getByRole('menuitemradio',{name:'English',exact:true}).click();
@@ -127,7 +136,7 @@ for(const width of [320,375,390,430,768,1440])test(`compact headers, consistent 
  test.skip(!cloudUrl);await page.setViewportSize({width,height:700});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{many:true});let icons:string[]=[];
  for(const [path,title,tab]of [['/add','Add.','Add'],['/review?mode=random','Review.','Review'],['/library','Library.','Review'],['/discover','Discover.','Discover'],['/auth','Profile.','Profile']]){
   await page.goto(path);await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();const header=page.locator('.learning-header');await expect(header).toHaveCSS('position','sticky');await expect(page.locator('.wb-masthead')).toHaveCount(0);await expect(page.locator('h1')).toHaveCount(1);
-  const nav=page.getByRole('navigation',{name:'Main navigation'});await expect(nav.getByRole('link')).toHaveCount(5);const active=nav.getByRole('link',{name:tab,exact:true});await expect(active).toHaveAttribute('aria-current','page');await expect(active.locator('span').first()).toHaveCSS('background-color','rgb(22, 22, 22)');await expect(active.locator('span').first()).toHaveCSS('border-radius','50%');const paths=await nav.locator('svg path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')||''));if(!icons.length)icons=paths;else expect(paths).toEqual(icons);expect(paths[3]).toContain('M20 11a8');expect(paths[4]).toContain('M16 7');
+  const nav=page.getByRole('navigation',{name:'Main navigation'});await expect(nav.getByRole('link')).toHaveCount(5);const active=nav.getByRole('link',{name:tab,exact:true});await expect(active).toHaveAttribute('aria-current','page');await expect(active.locator('span').first()).toHaveCSS('background-color','rgb(23, 23, 23)');await expect(active.locator('span').first()).toHaveCSS('border-radius','50%');const paths=await nav.locator('svg path').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('d')||''));if(!icons.length)icons=paths;else expect(paths).toEqual(icons);expect(paths[3]).toContain('M20 11a8');expect(paths[4]).toContain('M16 7');
   if(path==='/library'){await page.locator('.word-row').last().scrollIntoViewIfNeeded();const y=(await header.boundingBox())!.y;expect(y).toBeGreaterThanOrEqual(0);expect(y).toBeLessThan(2);await page.locator('.library-back').scrollIntoViewIfNeeded();}
   if(path==='/auth')await expect(languageTrigger(page)).toHaveCount(0);else {await languageTrigger(page).click();await expect(page.getByRole('menuitemradio',{name:'French',exact:true})).toContainText('French');await page.keyboard.press('Escape');await expect(languageTrigger(page)).toBeFocused();}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -157,8 +166,9 @@ test('AI candidates update all learning content without replacing notes or issui
  let calls=0;
  await page.route('**/api/ai-dictionary',async route=>{
   if(route.request().method()==='GET')return route.fulfill({json:{available:true}});
-  calls++;
   const body=route.request().postDataJSON();
+  if(body.mode==='enrichment-cache')return route.fulfill({json:{available:true,result:null}});
+  calls++;
   expect(body).toMatchObject({q:'荷花',target:'en',explanation:'zh-CN',context:'Pond plants'});
   expect(JSON.stringify(body)).not.toContain('Private note');
   return route.fulfill({json:{result:{ambiguous:false,candidates:[

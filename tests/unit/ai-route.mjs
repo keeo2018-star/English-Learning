@@ -68,6 +68,13 @@ test('Dictionary enrichment reuses owner quota, caches validated structured outp
   assert.equal(snapshot.result.aiMeaning,'见面时用的问候语。');
   const cacheRead=await (await post({mode:'enrichment-cache',consent:false})).json();
   assert.equal(cacheRead.result.aiMeaning,snapshot.result.aiMeaning);
+  delete process.env.GEMINI_FREE_TIER_ENABLED;
+  assert.equal((await post()).status,503);
+  const cacheWithoutProvider=await (await post({mode:'enrichment-cache',consent:false})).json();
+  assert.equal(cacheWithoutProvider.result.aiMeaning,snapshot.result.aiMeaning);
+  assert.equal(hashes.length,2);
+  assert.equal(modelCalls,1);
+  process.env.GEMINI_FREE_TIER_ENABLED='true';
   const {aiMeaning,...oldCache}=cached;
   assert.ok(aiMeaning);
   cached=oldCache;

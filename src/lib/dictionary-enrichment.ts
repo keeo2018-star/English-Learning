@@ -8,11 +8,14 @@ export type EnrichmentInput = {
   partOfSpeech: string;
 };
 export type LearningPhrase = { expression: string; explanation: string; coreMeaning?:string; register?:string; situation?:string; example?:string };
+export type LearningSense = { partOfSpeech: string; meaning: string; context: string };
 export type DictionaryEnrichment = {
   word: string;
   target: string;
   explanationLanguage: string;
   aiMeaning?: string;
+  senses?: LearningSense[];
+  usageExample?: string;
   comparisons: LearningPhrase[];
   collocations: LearningPhrase[];
   contexts: string[];
@@ -58,10 +61,28 @@ export function parseEnrichment(raw:unknown,input:EnrichmentInput):DictionaryEnr
   const collocations=phrases(data.collocations,false);
   const contexts=[...new Set((Array.isArray(data.contexts)?data.contexts.slice(0,8):[]).map(explains).filter(Boolean))].slice(0,3);
   const usage=explains(data.usage);
+  const seenSenses=new Set<string>();
+  const senses=(Array.isArray(data.senses)?data.senses.slice(0,8):[]).flatMap(raw=>{
+    const value=record(raw),partOfSpeech=plain(value.partOfSpeech,40).toLowerCase(),
+      meaning=explains(value.meaning),context=explains(value.context);
+    const key=normalized(meaning);
+    if(!/^(noun|verb|adjective|adverb|pronoun|preposition|determiner|conjunction|interjection|expression)$/.test(partOfSpeech)||
+      !meaning||meaning.length>180||!context||normalized(context)===key||seenSenses.has(key))return [];
+    seenSenses.add(key);
+    return [{partOfSpeech,meaning,context}];
+  }).slice(0,4);
+  const chosen=senses.findIndex(sense=>senseEvidence(input.meaning||'',sense.meaning));
+  if(chosen>0)senses.unshift(senses.splice(chosen,1)[0]);
+  const example=plain(data.usageExample,280);
+  const usageExample=(input.target==='zh-CN'?/\p{Script=Han}/u:/\p{Script=Latin}/u).test(example)?example:'';
+  // The provider attaches these fields to its original first sense. If we
+  // move a different sense into that position, keep the verified meanings.
+  const primaryNotes=chosen>0?{comparisons:[],collocations:[],contexts:[],usage:''}:
+    {comparisons,collocations,contexts,usage,...(usageExample?{usageExample}:{})};
   const definition=explains(data.aiMeaning);
   const aiMeaning=definition.length<=180&&!/[\r\n]/.test(definition)&&
     !conflictingSense(input.meaning||'',definition)?definition:'';
 
-  if(!comparisons.length&&!collocations.length&&!contexts.length&&!usage)throw Error('AI returned no usable learning notes.');
-  return {word:input.word,target:input.target,explanationLanguage:input.explanation,...(aiMeaning?{aiMeaning}:{}),comparisons,collocations,contexts,usage};
+  if(!senses.length&&!comparisons.length&&!collocations.length&&!contexts.length&&!usage)throw Error('AI returned no usable learning notes.');
+  return {word:input.word,target:input.target,explanationLanguage:input.explanation,...(aiMeaning?{aiMeaning}:{}),...(senses.length?{senses}:{}),...primaryNotes};
 }

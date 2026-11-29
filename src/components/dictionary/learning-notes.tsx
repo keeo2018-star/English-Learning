@@ -5,11 +5,10 @@ import {aiStatus,requestEnrichment,cachedEnrichment,type AiStatus} from '@/lib/a
 import type {DictionaryEnrichment,EnrichmentInput} from '@/lib/dictionary-enrichment';
 import {Disclosure} from '@/components/ui/disclosure';
 import {Button} from '@/components/ui/button';
-import {HighlightWord} from './highlight-word';
 import styles from './dictionary.module.css';
 
 export function useLearningNotes(input:EnrichmentInput|null) {
-  const [status,setStatus]=useState<AiStatus|null>(null);
+  const [status,setStatus]=useState<{input:EnrichmentInput;check:number;value:AiStatus}|null>(null);
   const [check,setCheck]=useState(0);
   const [cached,setCached]=useState<{input:EnrichmentInput;notes:DictionaryEnrichment}|null>(null);
   const [failure,setFailure]=useState<{input:EnrichmentInput;message:string}|null>(null);
@@ -18,7 +17,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
   useEffect(()=>{
     if(!input)return;
     const controller=new AbortController();
-    void aiStatus().then(value=>{if(!controller.signal.aborted)setStatus(value);});
+    void aiStatus().then(value=>{if(!controller.signal.aborted)setStatus({input,check,value});});
     void cachedEnrichment(input,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]))
       .then(notes=>{if(notes&&!controller.signal.aborted)setCached({input,notes});}).catch(()=>{});
     return()=>{controller.abort();active.current?.abort();active.current=null;};
@@ -38,7 +37,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
     }
   }
   return {
-    status, notes:input&&cached?.input===input?cached.notes:null,
+    status:status?.input===input&&status.check===check?status.value:null, notes:input&&cached?.input===input?cached.notes:null,
     error:failure?.input===input?failure.message:'', busy:working===input&&!!input,
     generate, checkAgain:()=>setCheck(value=>value+1),
   };
@@ -46,32 +45,33 @@ export function useLearningNotes(input:EnrichmentInput|null) {
 
 export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNotes>}) {
   const {status,notes,error,busy,generate,checkAgain}=state;
-  if(!status||notes)return null;
-  if(!status.available)return <p className="wb-supporting" role="status">
-    AI meaning is unavailable. <button type="button" className="text-button" onClick={checkAgain}>Check again</button>
-  </p>;
+  if(notes?.senses?.length)return null;
+  const checking=!status;
+  const unavailable=status?.available===false;
   return <div className={styles.aiMeaningAction}>
-    <Button variant="ghost" size="small" compactSurface disabled={busy} aria-busy={busy} onClick={()=>void generate()}>
-      {busy?'Generating AI meaning…':error?'Retry AI meaning':'AI meaning'}
+    <Button className={styles.aiMeaningButton} variant="ghost" size="small" compactSurface
+      aria-label={unavailable?"Check again":error?"Retry AI meaning":notes?"Expand AI meaning":"AI meaning"} disabled={checking||busy} aria-busy={checking||busy}
+      onClick={unavailable?checkAgain:()=>void generate()}>
+      {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}
     </Button>
     <small>Sends this entry, its meaning and learning settings to Gemini.</small>
     {error&&<p role="status">{error}</p>}
   </div>;
 }
 
-export function LearningNotes({input,notes}:{input:EnrichmentInput;notes:DictionaryEnrichment}) {
-  if(!notes.comparisons.length&&!notes.collocations.length&&!notes.contexts.length&&!notes.usage)return null;
+export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
+  if(!notes.comparisons.length&&!notes.collocations.length&&!notes.contexts.length&&!notes.usage&&!notes.usageExample)return null;
   return <Disclosure label="Learning notes" defaultOpen>
     <section className={styles.learningNotes} aria-label="AI learning notes">
-      <small>AI-assisted suggestions</small>
       {notes.comparisons.length>0&&<Disclosure label="Compare words" defaultOpen><dl>
         {notes.comparisons.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}{item.coreMeaning&&<p><strong>Meaning:</strong> {item.coreMeaning}</p>}{item.register&&<p><strong>Tone:</strong> {item.register}</p>}{item.situation&&<p><strong>Use:</strong> {item.situation}</p>}{item.example&&<p>{item.example}</p>}</dd></div>)}
       </dl></Disclosure>}
-      {notes.collocations.length>0&&<section><h4>Suggested collocations</h4><dl>
-        {notes.collocations.map(item=><div key={item.expression}><dt><HighlightWord text={item.expression} target={input.word}/></dt><dd>{item.explanation}</dd></div>)}
+      {notes.collocations.length>0&&<section><h4>Collocations</h4><dl>
+        {notes.collocations.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}</dd></div>)}
       </dl></section>}
-      {(notes.contexts.length>0||notes.usage)&&<section><h4>When to use it</h4>
+      {(notes.contexts.length>0||notes.usage||notes.usageExample)&&<section><h4>Usage</h4>
         {notes.usage&&<p>{notes.usage}</p>}
+        {notes.usageExample&&<p className={styles.usageExample}>{notes.usageExample}</p>}
         {notes.contexts.length>0&&<ul>{notes.contexts.map(context=><li key={context}>{context}</li>)}</ul>}
       </section>}
     </section>

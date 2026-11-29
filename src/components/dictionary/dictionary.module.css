@@ -100,7 +100,7 @@
 .content > .reference { margin-block-start: var(--wb-space-4); }
 .reference > figure { margin-block-end: var(--wb-space-3); }
 
-.aiMeaning { margin-block:var(--wb-space-3);padding:var(--wb-space-3) var(--wb-space-4);border-radius:18px;background:#e9e1fa;overflow-wrap:anywhere; }
+.aiMeaning { margin-block:var(--wb-space-3);padding:var(--wb-space-3) var(--wb-space-4);border-radius:18px;background:var(--wb-lavender);overflow-wrap:anywhere; }
 .aiMeaning h3 { margin:0 0 var(--wb-space-1);font-size:var(--wb-size-meta);font-weight:var(--wb-medium);letter-spacing:normal; }
 .aiMeaning p { margin:0;font-size:1rem;line-height:var(--wb-reading-line-height); }
 .learningNotes > small { color:#55554e; }
@@ -109,3 +109,20 @@
 .aiMeaningAction { display:grid;justify-items:start;gap:var(--wb-space-1);margin-block:var(--wb-space-2) var(--wb-space-3); }
 .aiMeaningAction small { color:#55554e;font-size:var(--wb-size-meta); }
 .aiMeaningAction p { margin:0; }
+
+.aiMeaningButton > :global(.wb-button-surface) {
+  min-inline-size: 11rem;
+  background: var(--noted-lime);
+  color: #000;
+  border: 1px solid #000;
+}
+.aiMeaningAction .aiMeaningButton:disabled { opacity: 1; }
+
+.aiSense { display:grid;gap:var(--wb-space-1); }
+.aiSense + .aiSense { margin-block-start:var(--wb-space-3); }
+.aiSense small, .senseAudioNote { color:#55554e; font-size:var(--wb-size-meta); }
+.senseAudioNote { display:block; }
+
+.content .personal { padding-block:var(--wb-space-2) var(--wb-space-3); }
+.learningNotes dd { color:#55554e; font-size:var(--wb-size-small); }
+.usageExample { background:var(--wb-grey);padding:var(--wb-space-2);border-radius:var(--wb-radius-small); }

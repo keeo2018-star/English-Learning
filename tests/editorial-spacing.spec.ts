@@ -29,9 +29,10 @@ async function sectionShot(sheet:Locator,heading:string,name:string,page:Page){a
 test.skip(!cloudUrl,'Isolated authenticated UI fixtures, no production writes.');
 test('six matched editorial comparison scenes at 390px',async({page})=>{
  await page.setViewportSize({width:390,height:844});const state=await fixture(page);const sheet=await open(page);
- await shot(page,'pronunciation');await sectionShot(sheet,'Definitions / Other meanings','definitions',page);
- await summary(sheet,'Definitions / Other meanings').click();await sectionShot(sheet,'More examples','bilingual-examples',page);
- await sectionShot(sheet,'Learning notes','expanded-sections',page);await expect(sheet.getByRole('button',{name:'Check again'})).toBeVisible();
+ await shot(page,'pronunciation');await sectionShot(sheet,'Definitions','definitions',page);
+ await summary(sheet,'Definitions').click();await sectionShot(sheet,'More examples','bilingual-examples',page);
+ const aiAction=sheet.getByRole('button',{name:'Check again',exact:true});
+ await expect(aiAction).toContainText('AI unavailable');await aiAction.scrollIntoViewIfNeeded();await shot(page,'ai-unavailable');
  await sheet.getByRole('button',{name:'Close',exact:true}).click();await page.goto('/auth');
  await page.getByRole('button',{name:'Settings for French'}).click();await page.getByRole('dialog',{name:'Language settings'}).getByRole('button',{name:'Done',exact:true}).click();await shot(page,'profile');
  await page.goto('/discover');await expect(page.getByRole('heading',{name:'Your next 10.',exact:true})).toBeVisible();await shot(page,'discover');
@@ -43,7 +44,7 @@ for(const width of [320,375,390,430,768])for(const fontSize of [16,20])test(`com
  await page.addStyleTag({content:`html{font-size:${fontSize}px}`});
  const title=sheet.getByRole('heading',{name:'section',exact:true});await expect(title).toHaveCSS('letter-spacing','normal');
  const difference=await sheet.getByRole('group',{name:'Pronunciation and grammar'}).evaluate(el=>{const buttons=el.querySelectorAll('button[data-accent]');return Math.abs(buttons[0].getBoundingClientRect().y-buttons[1].getBoundingClientRect().y);});expect(difference).toBeLessThan(2);
- await summary(sheet,'Definitions / Other meanings').click();const list=sheet.locator('[data-definition-list]').filter({hasText:'One part of a larger whole.'});await expect(list.locator('li')).toHaveCount(3);
+ await summary(sheet,'Definitions').click();const list=sheet.locator('[data-definition-list]').filter({hasText:'One part of a larger whole.'});await expect(list.locator('li')).toHaveCount(3);
  const alignment=await list.locator('li').first().evaluate(el=>{const pos=el.querySelector('[data-grammar]')!.getClientRects()[0],definition=el.querySelector('[data-definition-text]')!.getClientRects()[0];return{dy:Math.abs(pos.y-definition.y),dx:definition.x-pos.x};});expect(alignment.dy).toBeLessThan(7);expect(alignment.dx).toBeGreaterThan(0);
  await summary(sheet,'More examples').click();await expect(sheet.locator('[data-dictionary-example]')).toHaveCount(1);
  for(const pair of [sheet.locator('[data-context-example]'),sheet.locator('[data-dictionary-example]')]){
@@ -59,19 +60,19 @@ test('Profile pointer restoration stays quiet, keyboard focus remains visible, o
  await row.click();await page.getByRole('dialog',{name:'Language settings'}).getByRole('button',{name:'Done',exact:true}).click();await expect(row).toBeFocused();await expect(row).toHaveCSS('outline-style','none');
  await row.press('Tab');await page.keyboard.press('Shift+Tab');await expect(row).toBeFocused();await expect(row).toHaveCSS('outline-style','solid');
  await row.press('Enter');await page.keyboard.press('Escape');await expect(row).toBeFocused();await expect(row).toHaveCSS('outline-style','solid');
- const active=page.getByRole('button',{name:'Settings for English'});await expect(active).toContainText('Active');await page.getByRole('button',{name:'Edit order'}).click();await expect(page.getByRole('button',{name:'Move French up'})).toBeVisible();await page.getByRole('button',{name:'Done ordering'}).click();
+ const active=page.getByRole('button',{name:'Settings for English'});await expect(active).toContainText('Active');await page.getByRole('button',{name:'Edit order'}).click();await expect(page.getByRole('button',{name:'Move French up'})).toBeVisible();await page.getByRole('button',{name:'Done'}).click();
  await page.locator('.calendar-note').scrollIntoViewIfNeeded();const bottom=(await page.locator('.calendar-note').boundingBox())!,nav=(await page.getByRole('navigation',{name:'Main navigation'}).boundingBox())!;expect(bottom.y+bottom.height).toBeLessThanOrEqual(nav.y);
 });
 
 for(const language of ['French','Spanish'])test(`${language} grammar stays inline and all senses remain available`,async({page})=>{
- test.skip(before);await page.setViewportSize({width:375,height:844});await fixture(page);await page.goto('/library');await page.getByRole('button',{name:'Switch learning Collection'}).click();await page.getByRole('menuitemradio',{name:language,exact:true}).click();await page.getByRole('button',{name:language==='French'?'Dictionary for portion':'Dictionary for porción',exact:true}).click();const sheet=page.getByRole('dialog');await summary(sheet,'Definitions / Other meanings').click();await expect(sheet.locator('[data-definition-list] li')).toHaveCount(3);await expect(sheet.getByText('A part of a larger whole.',{exact:true})).toHaveCount(1);
+ test.skip(before);await page.setViewportSize({width:375,height:844});await fixture(page);await page.goto('/library');await page.getByRole('button',{name:'Switch learning Collection'}).click();await page.getByRole('menuitemradio',{name:language,exact:true}).click();await page.getByRole('button',{name:language==='French'?'Dictionary for portion':'Dictionary for porción',exact:true}).click();const sheet=page.getByRole('dialog');await summary(sheet,'Definitions').click();await expect(sheet.locator('[data-definition-list] li')).toHaveCount(3);await expect(sheet.getByText('A part of a larger whole.',{exact:true})).toHaveCount(1);
 });
 
 test('accordion keeps expanded content mounted and preserves reading scroll after reopening',async({page})=>{
  test.skip(before);await page.setViewportSize({width:390,height:700});const state=await fixture(page);const sheet=await open(page);await summary(sheet,'More examples').click();const details=summary(sheet,'More examples').locator('..');const text=details.getByText(other,{exact:true});await expect(text).toBeVisible();await text.evaluate(el=>el.setAttribute('data-same-node','yes'));await summary(sheet,'More examples').click();await summary(sheet,'More examples').click();await expect(text).toHaveAttribute('data-same-node','yes');
- const status=sheet.getByRole('status').filter({hasText:'AI meaning is unavailable.'});await expect(status).toBeVisible();expect((await status.boundingBox())!.height).toBeLessThan(100);
+ const status=sheet.getByRole('button',{name:'Check again'});await expect(status).toContainText('AI unavailable');expect((await status.boundingBox())!.height).toBeLessThan(100);
  await expect(summary(sheet,'Learning notes')).toHaveCount(0);expect(state.aiReads()).toBe(1);
- await status.getByRole('button',{name:'Check again'}).click();await expect.poll(state.aiReads).toBe(2);
+ await sheet.getByRole('button',{name:'Check again'}).click();await expect.poll(state.aiReads).toBe(2);
 });
 
 for(const width of [320,390,430])for(const fontSize of [16,20])test(`Discover keeps vocabulary primary and options usable ${width}px at ${fontSize}px`,async({page})=>{
@@ -94,5 +95,5 @@ test('Chinese grammar metadata uses the same compact inline reading layout',asyn
  test.skip(before);await page.setViewportSize({width:375,height:844});const state=await fixture(page);const zh={...en,id:'88888888-8888-4888-8888-888888888884',target_language:'zh-CN',explanation_language:'en',display_order:3};state.rows.push({...sampleWord,id:'55555555-5555-4555-8555-555555555555',word:'部分',meaning:'A part of a whole',example:'',collection_id:zh.id});
  await page.route(cloudOrigin+'/rest/v1/rpc/noted_collections_snapshot',route=>route.fulfill({json:{version:1,multilingual_enabled:true,learning_ready:true,collections:[...collections,zh]}}));
  await page.route('**/api/collection-reference?*',route=>route.fulfill({json:{sections:[{partOfSpeech:'名词',definitions:['A part of a larger whole.']},{partOfSpeech:'动词',definitions:['To divide into parts.']}],source:'https://en.wiktionary.org/wiki/部分'}}));
- await page.goto('/library');await page.getByRole('button',{name:'Switch learning Collection'}).click();await page.getByRole('menuitemradio',{name:'Simplified Chinese',exact:true}).click();await page.getByRole('button',{name:'Dictionary for 部分',exact:true}).click();const sheet=page.getByRole('dialog');await summary(sheet,'Definitions / Other meanings').click();await expect(sheet.locator('[data-definition-list] li')).toHaveCount(2);await expect(sheet.locator('[data-grammar]').first()).toHaveText('名词');expect(await sheet.locator('[data-grammar]').first().evaluate(el=>getComputedStyle(el).display)).toBe('inline');expect(state.writes).toHaveLength(0);
+ await page.goto('/library');await page.getByRole('button',{name:'Switch learning Collection'}).click();await page.getByRole('menuitemradio',{name:'Simplified Chinese',exact:true}).click();await page.getByRole('button',{name:'Dictionary for 部分',exact:true}).click();const sheet=page.getByRole('dialog');await summary(sheet,'Definitions').click();await expect(sheet.locator('[data-definition-list] li')).toHaveCount(2);await expect(sheet.locator('[data-grammar]').first()).toHaveText('名词');expect(await sheet.locator('[data-grammar]').first().evaluate(el=>getComputedStyle(el).display)).toBe('inline');expect(state.writes).toHaveLength(0);
 });

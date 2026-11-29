@@ -849,11 +849,17 @@ export default function Workspace({
                   {randomMode&&<div className="review-card-tools"><IconButton icon="trash" label="Delete entry" variant="soft" disabled={busy} onClick={()=>void requestDelete(card)}/></div>}
                   <VocabularyTitle text={prompt}/>
                   {(!randomMode || direction === "forward" || revealed === card.id) && (itemType(card)==='expression'?<ExpressionReviewAudio accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)} note={voiceMetadata.files.find(file=>file.item_id===card.id&&file.state==='active'&&file.stored&&!file.preserved_for_word)}/>:<ReviewPronunciation accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)}/>)}
-                  {revealed === card.id ? (
+                  {revealed === card.id && (
                     <>
                       <p className="wb-meaning-reveal wb-learning-content">{direction === "forward" ? primaryMeaning(card.meaning) || 'No meaning saved yet. Open Dictionary to add one.' : card.word}</p>
                       {direction === "context" && <p className="wb-learning-content">{primaryMeaning(card.meaning)}</p>}
-                      <ContextExample item={card} owner={account} language={collection?.target_language} lookup={isOriginalEnglish(collection)} labelExample review/>
+                    </>
+                  )}
+                  <ContextExample item={card} owner={account} language={collection?.target_language}
+                    lookup={!collection||collection.target_language==='en'} cachedAiLookup={isOriginalEnglish(collection)}
+                    labelExample review show={revealed === card.id}/>
+                  {revealed === card.id ? (
+                    <>
                       <DictionaryButton onRelatedSave={saveRelated} savedWords={dictionarySavedWords} word={card.word} meaning={card.meaning} example={card.example} details={<ContextExample labelExample item={card} owner={account} language={collection?.target_language} lookup={false}/>} collection={collection||undefined} onSaveMeaning={value => saveDictionaryMeaning(card, value)} />
                       {reviewError&&<p role="status">{reviewError}</p>}
                       <div className="actions review-ratings" role="group" aria-label="How well did you recall it?">
