@@ -19,10 +19,11 @@ export function ContextExample({item,owner,lookup=true,language='en',labelExampl
  const [resolved,setResolved]=useState<{key:string;example:ExampleCandidate}|null>(null);
  const trusted=trustedSavedExample({...item,example:item.example||''});
  useEffect(()=>{
-  let active=true,visible=review;
+  let active=true,visible=review,loading=false,found=false;
   const current={id:item.id,word:item.word,meaning:item.meaning,example:''};
   const load=async()=>{
-   if(!active||!visible||trusted)return;
+   if(!active||!visible||trusted||loading||found)return;
+   loading=true;
    let reference:ExampleCandidate|undefined;
    if(lookup) {
     try {
@@ -39,7 +40,11 @@ export function ContextExample({item,owner,lookup=true,language='en',labelExampl
       .filter(candidate=>exampleKey(candidate.english)===exampleKey(item.word))
       .map(candidate=>({source:candidate.example,translation:candidate.exampleTranslation,ai:true})));
    }
-   if(active&&reference)setResolved({key:identity,example:reference});
+   loading=false;
+   if(active&&reference){
+    found=true;
+    setResolved({key:identity,example:reference});
+   }
   };
   const observer=!review&&typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);if(visible)void load();},{rootMargin:'100px'}):null;
   if(observer&&anchor.current)observer.observe(anchor.current.parentElement||anchor.current);else{visible=true;void load();}
