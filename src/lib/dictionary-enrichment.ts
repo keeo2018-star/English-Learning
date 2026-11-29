@@ -85,6 +85,6 @@ export function parseEnrichment(raw:unknown,input:EnrichmentInput):DictionaryEnr
   const aiMeaning=definition.length<=180&&!/[\r\n]/.test(definition)&&
     !conflictingSense(input.meaning||'',definition)?definition:'';
 
-  if(!senses.length&&!comparisons.length&&!collocations.length&&!contexts.length&&!usage)throw Error('AI returned no usable learning notes.');
+  if(!aiMeaning&&!senses.length&&!comparisons.length&&!collocations.length&&!contexts.length&&!usage)throw Error('AI returned no usable learning notes.');
   return {word:input.word,target:input.target,explanationLanguage:input.explanation,...(aiMeaning?{aiMeaning}:{}),...(senses.length?{senses}:{}),...primaryNotes};
 }

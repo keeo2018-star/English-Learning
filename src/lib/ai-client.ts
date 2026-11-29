@@ -1,10 +1,14 @@
 import {supabase} from './supabase';
 import type {AiEntry,Direction} from './bilingual-contract';
 async function headers(){const {data}=supabase?await supabase.auth.getSession():{data:{session:null}};return {'Content-Type':'application/json',...(data.session?{Authorization:'Bearer '+data.session.access_token}:{})};}
-export type AiStatus={available:boolean;message?:string;reason?:'configuration'|'quota'|'request'|'pending'|'empty'};
+export type AiStatus={available:boolean;message?:string;reason?:'configuration'|'quota'|'request'|'pending'|'empty'|'provider_limit'|'local_limit'};
 export async function aiStatus():Promise<AiStatus>{try{const response=await fetch('/api/ai-dictionary',{headers:await headers(),signal:AbortSignal.timeout(8000)});const data=await response.json();return {...data,available:response.ok&&data.available===true,reason:data.available?undefined:response.status===429?'quota':data.reason||'configuration'};}catch{return{available:false,reason:'request',message:'AI status could not be checked. Try again.'};}}
 export class AiRequestError extends Error {constructor(message:string,public reason:NonNullable<AiStatus['reason']>){super(message);}}
-function responseError(status:number,message?:string,reason?:string){return new AiRequestError(status===429?'AI request limit reached. Try again later.':status===202?'This request is already being prepared. Try again shortly.':message||'AI request failed. Your text is unchanged.',status===429?'quota':status===202?'pending':reason==='empty'?'empty':reason==='configuration'?'configuration':'request');}
+function responseError(status:number,message?:string,reason?:string){
+  const category=reason==='provider_limit'||reason==='local_limit'||reason==='empty'||reason==='configuration'?reason:
+    status===429?'quota':status===202?'pending':'request';
+  return new AiRequestError(message||'AI request failed. Your text is unchanged.',category);
+}
 const enrichmentCache=new Map<string,import('./dictionary-enrichment').DictionaryEnrichment>();
 async function locallyCachedEnrichment(input:import('./dictionary-enrichment').EnrichmentInput){const h=await headers();return enrichmentCache.get(JSON.stringify([h.Authorization||'signed-out',input]))||null;}
 
@@ -31,7 +35,7 @@ export async function requestTranslation(
 
 export async function requestEnrichment(input:import('./dictionary-enrichment').EnrichmentInput,signal:AbortSignal) {
   const h=await headers(),key=JSON.stringify([h.Authorization||'signed-out',input]),cached=enrichmentCache.get(key);
-  if(cached?.senses?.length)return cached;
+  if(cached)return cached;
   const response=await fetch('/api/ai-dictionary',{method:'POST',headers:h,signal:AbortSignal.any([signal,AbortSignal.timeout(23000)]),
     body:JSON.stringify({mode:'enrichment',consent:true,q:input.word,target:input.target,explanation:input.explanation,level:input.level,partOfSpeech:input.partOfSpeech,meaning:input.meaning})});
   const data=await response.json();
@@ -48,8 +52,9 @@ export async function cachedEnrichment(input:import('./dictionary-enrichment').E
     body:JSON.stringify({mode:'enrichment-cache',q:input.word,target:input.target,explanation:input.explanation,
       level:input.level,partOfSpeech:input.partOfSpeech,meaning:input.meaning}),
   });
-  if(!response.ok)return null;
+  if(!response.ok)throw Error('Saved AI notes could not be checked.');
   const data=await response.json();
+  if(data.available===false)throw Error('Saved AI notes could not be checked.');
   const {parseEnrichment}=await import('./dictionary-enrichment');
   return data.result?parseEnrichment(data.result,input):null;
 }

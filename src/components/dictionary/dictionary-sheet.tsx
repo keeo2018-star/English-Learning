@@ -121,9 +121,9 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
     const target=collection?.target_language||'en';
     const explanation=collection?.explanation_language||'zh-CN';
     const level=collection?.proficiency_level||'unspecified';
-    const partOfSpeech=result?.english[0]?.partOfSpeech||'';
+    const partOfSpeech=referenceSense(null,word,meaning)||'';
     const sense=primaryMeaning(meaning);
-    const notesReady=!searchOnly&&(!englishReference||!!result||!!error);
+    const notesReady=!searchOnly;
     const notesInput=useMemo(()=>notesReady?{word,target,explanation,level,partOfSpeech,meaning:sense}:null,
       [notesReady,word,target,explanation,level,partOfSpeech,sense]);
     const learningNotes=useLearningNotes(notesInput);

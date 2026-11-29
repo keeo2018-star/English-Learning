@@ -12,6 +12,7 @@ import styles from './dictionary.module.css';
 export function useLearningNotes(input:EnrichmentInput|null) {
   const [status,setStatus]=useState<{input:EnrichmentInput;check:number;value:AiStatus}|null>(null);
   const [check,setCheck]=useState(0);
+  const [cacheChecked,setCacheChecked]=useState<EnrichmentInput|null>(null);
   const [cached,setCached]=useState<{input:EnrichmentInput;notes:DictionaryEnrichment}|null>(null);
   const [failure,setFailure]=useState<{input:EnrichmentInput;message:string}|null>(null);
   const [working,setWorking]=useState<EnrichmentInput|null>(null);
@@ -19,13 +20,21 @@ export function useLearningNotes(input:EnrichmentInput|null) {
   useEffect(()=>{
     if(!input)return;
     const controller=new AbortController();
-    void aiStatus().then(value=>{if(!controller.signal.aborted)setStatus({input,check,value});});
+    const readiness=aiStatus();
     void cachedEnrichment(input,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]))
-      .then(notes=>{if(notes&&!controller.signal.aborted)setCached({input,notes});}).catch(()=>{});
+      .then(async notes=>{
+        if(controller.signal.aborted)return;
+        if(notes)setCached({input,notes});
+        setCacheChecked(input);
+        const value=await readiness;
+        if(!controller.signal.aborted)setStatus({input,check,value});
+      }).catch(()=>{
+        if(!controller.signal.aborted)setStatus({input,check,value:{available:false,reason:'request',message:'Saved AI notes could not be checked.'}});
+      });
     return()=>{controller.abort();active.current?.abort();active.current=null;};
   },[input,check]);
   async function generate(){
-    if(!input||active.current)return;
+    if(!input||active.current||cacheChecked!==input)return;
     const request=new AbortController();
     active.current=request;
     setWorking(input);setFailure(null);
@@ -39,7 +48,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
     }
   }
   return {
-    status:status?.input===input&&status.check===check?status.value:null, notes:input&&cached?.input===input?cached.notes:null,
+    status:status?.input===input&&status.check===check&&(cacheChecked===input||!status.value.available)?status.value:null, notes:input&&cached?.input===input?cached.notes:null,
     error:failure?.input===input?failure.message:'', busy:working===input&&!!input,
     generate, checkAgain:()=>setCheck(value=>value+1),
   };
@@ -47,7 +56,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
 
 export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNotes>}) {
   const {status,notes,error,busy,generate,checkAgain}=state;
-  if(notes?.senses?.length)return null;
+  if(notes)return null;
   const checking=!status;
   const unavailable=status?.available===false;
   return <div className={styles.aiMeaningAction}>
@@ -57,7 +66,7 @@ export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNote
       {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}
     </Button>
     <small>Sends this entry, its meaning and learning settings to Gemini.</small>
-    {error&&<p role="status">{error}</p>}
+    {(error||status?.message)&&<p role="status">{error||status?.message}</p>}
   </div>;
 }
 
