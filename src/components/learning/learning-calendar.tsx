@@ -96,12 +96,12 @@ export function LearningCalendar({ account, revision = 0, words = EMPTY_WORDS, i
   return <details data-metric={metric} className="learning-calendar wb-ui-text" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Learning calendar <Icon name="chevronDown" size={16}/></summary>
     {open && month && <div className="learning-calendar-content">
-      <div className="wb-calendar-tools">{learning.enabled&&learning.collections.length>1&&<LanguagePicker
+      <div className="wb-calendar-tools">{learning.enabled&&learning.collections.length>1&&<LanguagePicker compact
         options={[{id:'all',label:'All languages'},...collectionLanguageOptions(learning.collections)]}
         value={selectedCollection?.id||'all'} label="Calendar language" align="start" onSelect={id=>setFilter(id==='all'?null:id)}/>}
       <Segments label="Calendar activity">
-        <SelectableButton className="secondary" selected={metric === 'reviewed'} onClick={() => setMetric('reviewed')}>Reviewed</SelectableButton>
-        <SelectableButton className="secondary" selected={metric === 'added'} onClick={() => setMetric('added')}>Added</SelectableButton>
+        <SelectableButton size="small" compactSurface selected={metric === 'reviewed'} onClick={() => setMetric('reviewed')}>Reviewed</SelectableButton>
+        <SelectableButton size="small" compactSurface selected={metric === 'added'} onClick={() => setMetric('added')}>Added</SelectableButton>
       </Segments></div>
       <div className="calendar-month">
         <IconButton icon="chevronLeft" label="Previous month" disabled={month <= '1970-01'} onClick={() => move(-1)}/>

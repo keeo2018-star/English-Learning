@@ -53,6 +53,7 @@ export function parseTranslation(value: unknown, input: TranslationInput): Trans
   if (!value || typeof value !== 'object') throw Error('No usable translation was returned.');
   const result = value as Record<string, unknown>;
   const seen = new Set<string>();
+  const spellings = new Map<string, number>();
   const candidates = (Array.isArray(result.candidates) ? result.candidates.slice(0, 5) : []).flatMap((raw, index) => {
     if (!raw || typeof raw !== 'object') return [];
     const item = raw as Record<string, unknown>;
@@ -66,8 +67,13 @@ export function parseTranslation(value: unknown, input: TranslationInput): Trans
       lemma && lemma.toLocaleLowerCase(input.target) === expression.toLocaleLowerCase(input.target)
       ? lemma.toLocaleLowerCase(input.target) : expression;
     const meaning = field(item.meaning, 1000);
-    if (!targetText(english, input.target, 120) || !targetText(meaning, input.explanation) || seen.has(english)) return [];
-    seen.add(english);
+    const partOfSpeech = field(item.partOfSpeech, 80);
+    const sense = JSON.stringify([english, meaning, partOfSpeech]);
+    if (!targetText(english, input.target, 120) || !targetText(meaning, input.explanation) || seen.has(sense) || (spellings.has(english) && !partOfSpeech)) return [];
+    seen.add(sense);
+    const count = spellings.get(english) ?? 0;
+    const id = encodeURIComponent(english) + (count ? '/' + count : '');
+    spellings.set(english,count+1);
     const example = field(item.example, 600);
     const highlight = field(item.highlight, 120);
     const validSurface = relatedSurface(highlight,english,lemma,input.target) && highlightParts(example, highlight, {
@@ -80,8 +86,8 @@ export function parseTranslation(value: unknown, input: TranslationInput): Trans
     const usable = targetText(example, input.target) && /[.!?。！？]$/u.test(example) &&
       (validSurface || literalMatch());
     return [{
-      id: encodeURIComponent(english), english, meaning, source: 'ai' as const,
-      lemma, expressionType: type, register: field(item.register, 80), region: field(item.region, 80), partOfSpeech: field(item.partOfSpeech, 80),
+      id, english, meaning, source: 'ai' as const,
+      lemma, expressionType: type, register: field(item.register, 80), region: field(item.region, 80), partOfSpeech,
       usage: field(item.usage, 400), example: usable ? example : '',
       exampleTranslation: usable && targetText(item.exampleTranslation, input.explanation)
         ? field(item.exampleTranslation, 600) : '',

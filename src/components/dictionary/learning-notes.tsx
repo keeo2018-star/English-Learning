@@ -4,6 +4,8 @@ import {useEffect,useRef,useState} from 'react';
 import {aiStatus,requestEnrichment,cachedEnrichment,type AiStatus} from '@/lib/ai-client';
 import type {DictionaryEnrichment,EnrichmentInput} from '@/lib/dictionary-enrichment';
 import {Disclosure} from '@/components/ui/disclosure';
+import {BilingualExample} from '@/components/learning/reference-reading';
+import {HighlightWord} from './highlight-word';
 import {Button} from '@/components/ui/button';
 import styles from './dictionary.module.css';
 
@@ -49,7 +51,7 @@ export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNote
   const checking=!status;
   const unavailable=status?.available===false;
   return <div className={styles.aiMeaningAction}>
-    <Button className={styles.aiMeaningButton} variant="ghost" size="small" compactSurface
+    <Button className={styles.aiMeaningButton} variant="ai" size="small" compactSurface
       aria-label={unavailable?"Check again":error?"Retry AI meaning":notes?"Expand AI meaning":"AI meaning"} disabled={checking||busy} aria-busy={checking||busy}
       onClick={unavailable?checkAgain:()=>void generate()}>
       {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}
@@ -61,18 +63,22 @@ export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNote
 
 export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
   if(!notes.comparisons.length&&!notes.collocations.length&&!notes.contexts.length&&!notes.usage&&!notes.usageExample)return null;
-  return <Disclosure label="Learning notes" defaultOpen>
+  return <Disclosure label="Learning notes" className={styles.learningDisclosure} defaultOpen>
     <section className={styles.learningNotes} aria-label="AI learning notes">
       {notes.comparisons.length>0&&<Disclosure label="Compare words" defaultOpen><dl>
         {notes.comparisons.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}{item.coreMeaning&&<p><strong>Meaning:</strong> {item.coreMeaning}</p>}{item.register&&<p><strong>Tone:</strong> {item.register}</p>}{item.situation&&<p><strong>Use:</strong> {item.situation}</p>}{item.example&&<p>{item.example}</p>}</dd></div>)}
       </dl></Disclosure>}
-      {notes.collocations.length>0&&<section><h4>Collocations</h4><dl>
+      {notes.collocations.length>0&&<section className={styles.collocations}><h4>Collocations</h4><dl>
         {notes.collocations.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}</dd></div>)}
       </dl></section>}
       {(notes.contexts.length>0||notes.usage||notes.usageExample)&&<section><h4>Usage</h4>
         {notes.usage&&<p>{notes.usage}</p>}
-        {notes.usageExample&&<p className={styles.usageExample}>{notes.usageExample}</p>}
         {notes.contexts.length>0&&<ul>{notes.contexts.map(context=><li key={context}>{context}</li>)}</ul>}
+        {notes.usageExample&&<div className={styles.usageExample}>
+          <BilingualExample sourceLanguage={notes.target} translationLanguage={notes.explanationLanguage}
+            source={<HighlightWord text={notes.usageExample} target={notes.word} language={notes.target}/>}
+            translation={notes.usageExampleTranslation}/>
+        </div>}
       </section>}
     </section>
   </Disclosure>;

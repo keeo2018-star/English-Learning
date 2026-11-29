@@ -127,24 +127,16 @@ form.unified[data-idle="true"] > .queryArea { align-self:start; }
 .previewSettings .typeControl :global(.wb-select) { background-color:transparent;border:0;min-height:44px;padding-inline-start:8px;font-size:.8125rem; }
 .previewSettings { justify-content:flex-start;column-gap:var(--wb-space-3); }
 .titleRow > h2 { flex: 1; }
-.typeControl { position: relative; }
-.typeControl::before {
-  content: "";
-  position: absolute;
-  inset: 4px 0;
-  pointer-events: none;
-  border: 1px solid var(--wb-black);
-  border-radius: var(--wb-radius-small);
-  background: var(--wb-offwhite);
-}
-.preview .typeControl :global(.wb-select) {
-  position: relative;
-  min-height: var(--wb-touch);
-  padding: 4px 23px 4px 8px;
-  border: 0;
-  background-color: transparent;
-  background-position: right 6px center;
-  font-size: var(--wb-size-small);
-}
 
-.previewPronunciation { display:flex; align-items:center; }
+.preview { gap: var(--wb-space-1); }
+.captureHelp:empty { display:none; }
+.titleRow { align-items:center; justify-content:flex-start; }
+.titleRow > :is(button,span) { flex:none; }
+.titleRow > h2 { min-inline-size: 0; }
+.titleRow > :global(.random-pronunciation) { position:relative; }
+.titleRow > :global(.random-pronunciation) small { position:absolute; inset-block-start:100%; inset-inline-end:0; z-index:1; width:12rem; background:var(--wb-offwhite); }
+.meaningField { gap: var(--wb-space-1); }
+.meaningField textarea.meaning { min-height: 36px; }
+.preview .meaningStatus { margin:0; font-size:var(--wb-size-meta); }
+.previewSettings { gap:0 var(--wb-space-2); }
+.previewSettings :global(.wb-button) { flex:none; }

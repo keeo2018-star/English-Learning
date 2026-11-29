@@ -1,3 +1,4 @@
+import { selectContentType } from './helpers/content-type';
 import { test, expect, type Page } from '@playwright/test';
 import { cloudOrigin, cloudUrl, mockCloud, sampleWord, session } from './helpers/cloud';
 import { localDateKey } from '../src/lib/activity';
@@ -192,7 +193,7 @@ test.describe('learning sessions, calendar and Library metadata', () => {
     await page.getByLabel('Search library').fill('hello0');
     await expect(counter).toHaveText('1 result · 4 total items');
     await page.getByRole('button', { name: 'Edit hello0', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Content type', exact: true }).selectOption('expression');
+    await selectContentType(page, 'expression');
     await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(page.getByText('Words: 1 · Expressions: 3', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Delete hello0', exact: true }).click();
@@ -203,7 +204,7 @@ test.describe('learning sessions, calendar and Library metadata', () => {
     await other.goto('/add');
     await other.getByLabel('Word or phrase').fill('fresh');
     await other.getByLabel('Meaning', { exact: true }).fill('new');
-    await other.getByRole('combobox', { name: 'Content type', exact: true }).selectOption('word');
+    await selectContentType(other, 'word');
     await other.getByRole('button', { name: /Add to my library/ }).click();
     await expect(other.getByText('Added to Library', { exact: true })).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));

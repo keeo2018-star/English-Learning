@@ -1,14 +1,16 @@
 "use client";
 import {Disclosure} from '@/components/ui/disclosure';
 import {senseEvidence} from '@/lib/learning-quality';
-import {PronunciationControl} from './pronunciation-control';
 import {VocabularyTitle} from '@/components/ui/vocabulary-title';
 import {Icon,IconButton} from '@/components/ui/icon';
 import {Sheet} from '@/components/ui/sheet';
 import {DictionaryButton} from './dictionary-sheet';
 import {PhotoInput} from './photo-input';
 import {SpeechInput} from './speech-input';
-import {Select} from '@/components/ui/select';
+import {LanguagePicker} from '@/components/ui/language-picker';
+import {Button} from '@/components/ui/button';
+import {PronunciationControl} from './pronunciation-control';
+import {pronunciationSense} from '@/lib/dictionary-sense';
 import {inputLanguage,isOriginalEnglish,learningLanguages,targetText,type LearningCollection,type TargetLanguage} from '@/lib/collections';
 import {aiStatus,requestTranslation,TranslationRequestError} from '@/lib/ai-client';
 import type {TranslationCandidate} from '@/lib/translation-candidates';
@@ -34,6 +36,7 @@ import voiceStyles from '@/components/voice-notes/voice-notes.module.css';
 const cache = new Map<string, Suggestion[]>();
 const knownMeanings = new Map<string, string>();
 type Candidate = SearchItem & Partial<TranslationCandidate>;
+const candidateKey = (item: Candidate) => JSON.stringify([item.english, item.meaning, item.partOfSpeech]);
 export type AddDraft={translationContext?:string; candidateEdits?:Record<string,string>; candidates?:Candidate[]; selectedId?:string; ambiguous?:boolean;query:string;word:string;meaning:string;type:string;context:string;manual:boolean;voice:VoiceDraft|null;example:string;exampleSource:SearchItem['source'];source:TargetLanguage|'auto';request?:{fingerprint:string;id:string}|null};
 type CollectionCapture={collection?:LearningCollection;initialDraft?:AddDraft;onDraftChange?:(draft:AddDraft)=>void;onInteractionBusy?:(busy:boolean)=>void};
 export function AddWordFlow(props: CollectionCapture&{
@@ -59,7 +62,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   const [showAllCandidates,setShowAllCandidates]=useState(false);
   const [selectedId,setSelectedId]=useState(initialDraft?.selectedId||'');
   const [ambiguous,setAmbiguous]=useState(initialDraft?.ambiguous||false);
-  const selectedCandidate=candidates.find(item=>(item.id||item.english)===selectedId);
+  const selectedCandidate=candidates.find(item=>candidateKey(item)===selectedId||(item.id||item.english)===selectedId);
   function clearCandidates(){setCandidates([]);setShowAllCandidates(false);setSelectedId('');setAmbiguous(false);setCandidateEdits({});}
   const [source,setSource]=useState<TargetLanguage|'auto'>(initialDraft?.source||'auto');
   const chinese=inputLanguage(query,target,source)!==target;
@@ -83,7 +86,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     ? {
       originalInput: query, sourceLanguage: inputLanguage(query,target,source), explanationLanguage: explanation,
       source: selectedCandidate?.source, reference: selectedCandidate?.reference, expressionType: selectedCandidate?.expressionType,
-      lemma: selectedCandidate?.lemma, partOfSpeech: selectedCandidate?.partOfSpeech, usage: selectedCandidate?.usage,
+      lemma: selectedCandidate?.lemma, partOfSpeech: meaning===selectedCandidate?.meaning?selectedCandidate?.partOfSpeech:undefined, usage: selectedCandidate?.usage,
       register: selectedCandidate?.register, region: selectedCandidate?.region,
       exampleSource: suggestedExample ? exampleSource : undefined,
       exampleTranslation: suggestedExample ? selectedCandidate?.exampleTranslation : undefined,
@@ -127,12 +130,14 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     }catch{if(ticket===pendingClipboard.current)setInputError('Clipboard access is unavailable. Use the system Paste action in the text field.');}
     finally{clearTimeout(timer);if(ticket===pendingClipboard.current)setPasting(false);}
   }
-  function selectCandidate(item:Candidate){
+  function selectCandidate(item:Candidate,explicit=false){
     if(formIsComposing(input.current?.form)||!validTitle(item.english))return;
-    changeWord(item.english);setSelectedId(item.id||item.english);setExampleSource(item.source);
-    const key=item.id||item.english;
-    const savedEdit=Object.hasOwn(candidateEdits,key)?candidateEdits[key]:undefined;
-    const preserveMeaning=savedEdit!==undefined||manual.current&&(word===item.english||!selectedCandidate);
+    const key=candidateKey(item);
+    changeWord(item.english);setSelectedId(key);setExampleSource(item.source);
+    const legacyKey=item.id||item.english;
+    const savedEdit=Object.hasOwn(candidateEdits,key)?candidateEdits[key]:
+      Object.hasOwn(candidateEdits,legacyKey)?candidateEdits[legacyKey]:undefined;
+    const preserveMeaning=savedEdit!==undefined||manual.current&&(explicit?selectedCandidate===item:word===item.english||!selectedCandidate);
     if(savedEdit!==undefined)setMeaning(savedEdit);
     if(!preserveMeaning)setMeaning(item.meaning);
     manual.current=preserveMeaning;
@@ -162,12 +167,25 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       const seen=new Set<string>();
       const clean=results.filter(item=>{
         if(!item||!validTitle(item.english,ITEM_TEXT_LIMIT)||typeof item.meaning!=='string')return false;
-        const key=item.english.normalize('NFC').replace(/\s+/g,' ');
+        const key=JSON.stringify([item.english.normalize('NFC').replace(/\s+/g,' '),item.meaning.trim(),item.partOfSpeech]);
         if(seen.has(key))return false;seen.add(key);return true;
       }).slice(0,5);
       if(!clean.length)throw Error('No usable match. Try a more specific expression.');
-      setCandidates(clean);setShowAllCandidates(false);setAmbiguous(unclear);
-      selectCandidate(clean[0]);
+      const multipleSenses = new Set(clean.map(item=>item.english)).size < clean.length;
+      setCandidates(clean);setShowAllCandidates(false);setAmbiguous(unclear||multipleSenses);
+      const retained=selectedCandidate&&clean.find(item=>item.english===selectedCandidate.english &&
+        item.meaning===selectedCandidate.meaning && item.partOfSpeech===selectedCandidate.partOfSpeech);
+      if(retained)setSelectedId(candidateKey(retained));
+      else if(!multipleSenses&&!selectedCandidate&&(!meaningInput.current?.value.trim()||!manual.current))selectCandidate(clean[0]);
+      else {
+        setSelectedId('');
+        if(multipleSenses||selectedCandidate){
+          if(!manual.current&&!selectedCandidate)setMeaning('');
+          setSuggestedExample('');
+          manual.current=true;
+          setStatus('Choose the intended meaning from the translations.');
+        }
+      }
     }catch(error){
       if(ticket===queryVersion.current&&!controller.signal.aborted)setResolveError(
         error instanceof TranslationRequestError ? error.message
@@ -228,6 +246,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
           const data: MeaningSuggestion = await response.json();
           if (!valid() || manualRevision.current !== edits || (manual.current && !explicit)) return;
           if (response.ok && typeof data.meaning === 'string' && data.meaning) {
+            if (explicit && meaningInput.current?.value.trim()) {
+              setStatus('Meaning kept. Edit it or choose another translation to change the sense.');
+              return;
+            }
             if (knownMeanings.size >= 50) knownMeanings.delete(knownMeanings.keys().next().value!);
             knownMeanings.set(query.toLowerCase(), data.meaning);
             manual.current = false;
@@ -262,6 +284,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       if(generation!==queryVersion.current||edits!==manualRevision.current||current.current!==expression||submitted.current)return;
       const suggested=response.ok?data.items?.[0]?.meaning:null;
       if(typeof suggested!=='string'||!suggested.trim())throw Error('Meaning unavailable');
+      if(meaningInput.current?.value.trim()){
+        setStatus('Meaning kept. Edit it or choose another translation to change the sense.');
+        return;
+      }
       setMeaning(suggested);setSuggestedExample('');setStatus('Suggested meaning');
       if(selectedId)setCandidateEdits(previous=>({...previous,[selectedId]:suggested}));
       manual.current=true;
@@ -284,7 +310,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     const el=input.current,selection=el?{start:el.selectionStart,end:el.selectionEnd,direction:el.selectionDirection,scroll:el.scrollTop,focused:document.activeElement===el}:null;
     const fingerprint=JSON.stringify([word,meaning,context,suggestedExample,type,voice?.id,learningDetails]);if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,id:crypto.randomUUID()};
     invalidateQuery();setAttemptId(request.current.id);submitted.current=true;cancel.current();version.current++;setOpen(false);setStatus('');setSaveError('');
-    try{const result=await onManualSubmit(event,voice||undefined,request.current.id);if(!result.saved){setRemoteDuplicate(!!result.duplicate);setFailed(!result.duplicate);setSaveError(result.message||'Couldn’t save. Please try again.');if(el&&selection){requestAnimationFrame(()=>{if(formIsComposing(el.form))return;if(selection.focused&&el.getClientRects().length)el.focus({preventScroll:true});el.setSelectionRange(selection.start,selection.end,selection.direction);el.scrollTop=selection.scroll;});}}}
+    try{const result=await onManualSubmit(event,voice||undefined,request.current.id);if(!result.saved){setRemoteDuplicate(!!result.duplicate);setFailed(!result.duplicate);setSaveError(result.message||'Couldn’t save. Please try again.');if(el&&selection){requestAnimationFrame(()=>{if(formIsComposing(el.form)||document.activeElement!==el&&document.activeElement!==document.body)return;if(selection.focused&&el.getClientRects().length)el.focus({preventScroll:true});el.setSelectionRange(selection.start,selection.end,selection.direction);el.scrollTop=selection.scroll;});}}}
     catch{setFailed(true);setSaveError('Couldn’t save. Check your connection and retry.');}
     finally{submitted.current=false;}
   }
@@ -348,13 +374,15 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       <small>{aiAvailable?'Context helps Gemini interpret your meaning.':'Context is kept in this draft. Basic lookup is available without AI.'}</small>
     </div>}
     {query.trim()&&(aiAvailable||ambiguous||resolveError||candidates.length>0)&&<div className={styles.resolveActions}>
-      {aiAvailable&&<button type="button" className="text-button" disabled={busy||resolving} onClick={()=>void resolveQuery(true)}>{selectedCandidate?'Regenerate with AI':'Translate with AI'}</button>}
+      {aiAvailable&&<Button variant="ai" size="small" compactSurface disabled={busy||resolving} onClick={()=>void resolveQuery(true)}>{selectedCandidate?'Regenerate with AI':'Translate with AI'}</Button>}
       {(ambiguous||resolveError||candidates.length>0)&&<details className={styles.sourceChoice}>
         <summary>Input language · {learningLanguages[inputLanguage(query,target,source)].label}</summary>
-        <Select aria-label="Input language" value={source} disabled={busy} onChange={event=>{
-          const next=event.target.value as TargetLanguage|'auto';invalidateQuery();setSource(next);clearCandidates();setSuggestedExample('');
-          if(!manual.current)changeWord(inputLanguage(query,target,next)===target?query:'');
-        }}><option value="auto">Detect automatically</option>{Object.entries(learningLanguages).map(([code,lang])=><option key={code} value={code}>{lang.label}</option>)}</Select>
+        <LanguagePicker plain compact align="start" label="Input language" value={source} disabled={busy}
+          options={[{id:'auto',label:'Detect automatically'},...Object.entries(learningLanguages).map(([id,lang])=>({id,label:lang.label}))]}
+          onSelect={value=>{
+            const next=value as TargetLanguage|'auto';invalidateQuery();setSource(next);clearCandidates();setSuggestedExample('');
+            if(!manual.current)changeWord(inputLanguage(query,target,next)===target?query:'');
+          }}/>
       </details>}
     </div>}
     {resolveError&&<button type="button" className="text-button" onClick={()=>void resolveQuery(resolveWithAi.current)}>Retry lookup</button>}
@@ -363,10 +391,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       <h2>Translations</h2>
       <div role="group" aria-label="Translation candidates" className={styles.candidates}>
         {candidates.slice(0,showAllCandidates?candidates.length:3).map((item,index)=>
-          <button type="button" key={item.id||item.english} aria-pressed={item===selectedCandidate}
-            onClick={()=>selectCandidate(item)} disabled={busy||voiceBusy||resolving}>
+          <button type="button" key={candidateKey(item)} aria-pressed={item===selectedCandidate}
+            onClick={()=>selectCandidate(item,true)} disabled={busy||voiceBusy||resolving}>
             <strong>{item.english}</strong>
-            <small>{[index===0?(item.source==='ai'&&!ambiguous?'Best match':'Suggested match'):'',item.usage,item.register,item.region].filter(Boolean).join(' · ')||item.meaning}</small>
+            <small>{[index===0?(item.source==='ai'&&!ambiguous?'Best match':'Suggested match'):'',item.partOfSpeech,item.usage,item.register,item.region].filter(Boolean).join(' · ')||item.meaning}</small>
           </button>)}
       </div>
       {candidates.length>3&&<button type="button" className="text-button" aria-expanded={showAllCandidates}
@@ -376,11 +404,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     <input type="hidden" name="word" value={word}/>
     {(word||editingExpression)&&<div className={styles.titleRow}>
       {word&&!overItem&&<VocabularyTitle text={word} fit/>}
+      {word&&!overItem&&!editingExpression&&!(target==='en'&&pronunciationSense(word))&&
+        <PronunciationControl text={word} language={target} accent={collection?.preferences.accent==='US'?'US':'UK'} compact showErrors/>}
       <IconButton icon="pencil" label="Edit vocabulary" className={styles.editExpression} aria-expanded={editingExpression}
         onClick={()=>setEditingExpression(!editingExpression)} disabled={busy||resolving}/>
-    </div>}
-    {word&&!overItem&&!editingExpression&&<div className={styles.previewPronunciation}>
-      <PronunciationControl text={word} language={target} accent={collection?.preferences.accent==='US'?'US':'UK'} compact showErrors/>
     </div>}
     {editingExpression&&<ImeTextarea aria-label="Vocabulary expression" rows={1} value={word} readOnly={busy||resolving}
       onValueChange={value=>{
@@ -395,6 +422,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       {duplicate&&<div role="status" className={styles.duplicate}><strong>Already in your Library</strong><Link className="wb-control wb-control-outline" href={'/library?q='+encodeURIComponent(existing?.word||word.trim())}>View existing item</Link></div>}
     </div>
     <div className={styles.meaningField}>
+      {selectedCandidate?.partOfSpeech&&meaning===selectedCandidate.meaning&&<small className={styles.meaningStatus}>{selectedCandidate.partOfSpeech}</small>}
 
       <ImeTextarea lang={explanation==='en'?'en':'zh-Hans'} autoCapitalize="none" autoCorrect="off" spellCheck={false} ref={meaningInput} className={styles.meaning} id={`${id}-meaning`} rows={1} aria-label="Meaning" name="meaning" value={meaning} onImeStateChange={active=>{if(active){manual.current=true;manualRevision.current++;setStatus('');}}} onValueChange={value => { manual.current = true; manualRevision.current++; setAttemptId('');setFailed(false);setSaveError('');setMeaning(value); if(selectedId)setCandidateEdits(edits=>({...edits,[selectedId]:value})); setSuggestedExample(''); setStatus(''); }} placeholder={explanation==='en'?'Meaning in your own words…':'中文解释或你的理解'} maxLength={2000} readOnly={busy} />
 
@@ -405,8 +433,20 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
         <HighlightWord text={suggestedExample} target={word} surface={selectedCandidate?.highlight} language={target}/>}
       {selectedCandidate?.exampleTranslation&&<small>{selectedCandidate.exampleTranslation}</small>}
       {exampleSource==='ai'&&<small>AI-generated example</small>}</blockquote>}
-    <div className={styles.previewSettings}>{word.trim()&&!overItem&&<DictionaryButton word={word} meaning={meaning} collection={collection} example={suggestedExample}/>}<div className={styles.typeControl}><Select id={`${id}-type`} aria-label="Content type" name="item_type" value={type} onChange={event => { const value=event.target.value;if(formIsComposing(input.current?.form))return;if(voice&&itemType({word,item_type:value==='auto'?null:value as 'word'|'expression'})==='word'){setPendingType(value);return;}version.current++;setAttemptId('');setType(value); }} disabled={busy||voiceBusy}><option value="auto">{expression?"Expression":"Word"}</option><option value="word">Word</option><option value="expression">Expression</option></Select></div><button type="button" className="text-button" disabled={busy||resolving||!validTitle(word)}
-      onClick={()=>void suggestMeaning()}>Suggest meaning</button></div>
+    <div className={styles.previewSettings}>
+      {word.trim()&&!overItem&&<DictionaryButton word={word} meaning={meaning} collection={collection} example={suggestedExample}/>}
+      <input type="hidden" name="item_type" value={type}/>
+      <LanguagePicker plain compact align="start" label="Content type" value={type} disabled={busy||voiceBusy}
+        displayValue={type==='auto'?(expression?'Expression · Auto':'Word · Auto'):undefined}
+        options={[{id:'auto',label:'Automatic'},{id:'word',label:'Word'},{id:'expression',label:'Expression'}]}
+        onSelect={value=>{
+          if(formIsComposing(input.current?.form))return;
+          if(voice&&itemType({word,item_type:value==='auto'?null:value as 'word'|'expression'})==='word'){setPendingType(value);return;}
+          version.current++;setAttemptId('');setType(value);
+        }}/>
+      <Button variant="ghost" size="small" compactSurface disabled={busy||resolving||!validTitle(word)}
+        onClick={()=>void suggestMeaning()}>Suggest meaning</Button>
+    </div>
 
     {selectedCandidate&&aiAvailable&&(!suggestedExample||!selectedCandidate.exampleTranslation)&&
       <button type="button" className="text-button" disabled={resolving||busy} onClick={()=>void resolveQuery(true)}>

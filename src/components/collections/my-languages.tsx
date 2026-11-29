@@ -148,7 +148,7 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
   return <section aria-label="My Languages" className="my-languages" data-input-modality={inputModality} data-ordering={ordering||undefined}>
     <div className="wb-section-heading">
       <h2>My Languages</h2>
-      {state.enabled && state.collections.length > 1 && <Button variant={ordering ? 'secondary' : 'ghost'} size="small" disabled={busy}
+      {state.enabled && state.collections.length > 1 && <Button variant={ordering ? 'secondary' : 'ghost'} size="small" compactSurface disabled={busy}
         aria-pressed={ordering} onClick={() => { setOrdering(!ordering); setError(''); }}>
         {ordering ? 'Done' : 'Edit order'}
       </Button>}
@@ -231,13 +231,13 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
       </div> : <div className="language-sheet-fields wb-language-settings">
         <p className="wb-sheet-identity"><LanguageMark language={row.target_language}/><strong>{name}</strong></p>
         <div className="wb-setting-field">Explanation language
-          <LanguagePicker plain align="start" label={`Explanation language for ${name}`} value={row.explanation_language}
+          <LanguagePicker plain compact align="start" label={`Explanation language for ${name}`} value={row.explanation_language}
             disabled={busy||row.target_language==='en'} options={[{id:'zh-CN',label:'Chinese'},{id:'en',label:'English'}]}
             onSelect={value=>void change(row,{explanation_language:value})}/>
           <small>{row.target_language==='en'?'Choose an explanation language when adding an English collection.':'Changes future explanations. Saved meanings stay as written.'}</small>
         </div>
         <div className="wb-setting-field">Learning level
-          <LanguagePicker plain align="start" label={`Level for ${name}`} value={row.proficiency_level} disabled={busy}
+          <LanguagePicker plain compact align="start" label={`Level for ${name}`} value={row.proficiency_level} disabled={busy}
             options={levelOptions(row.target_language).map(option=>({id:String(option.props.value),label:String(option.props.children)}))}
             onSelect={value=>void change(row,{proficiency_level:value})}/>
         </div>

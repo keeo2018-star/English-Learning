@@ -1,3 +1,4 @@
+import { selectContentType } from './helpers/content-type';
 import { test, expect, type Page } from '@playwright/test';
 import { mockCloud, cloudUrl, cloudOrigin, sampleWord } from './helpers/cloud';
 async function setup(page: Page) {
@@ -34,7 +35,7 @@ test.describe('Smart Add', () => {
     await expect(page.getByText('Finding meaning…')).toBeVisible(); await word.press('Control+Enter');
     await expect(page.getByText('Added to Library')).toBeVisible();
     expect(writes).toHaveLength(1); expect(writes[0]).toMatchObject({ word: 'subt', meaning: '' });
-    await page.waitForTimeout(1700); await expect(page.getByLabel('Meaning', { exact: true })).toHaveValue(''); expect(writes).toHaveLength(1);
+    await page.waitForTimeout(1700); await expect(word).toHaveValue(''); await expect(page.getByLabel('Meaning', { exact: true })).toHaveCount(0); expect(writes).toHaveLength(1);
   });
   for (const manual of ['我的解释', '', '微妙的（我自己的理解）']) test(`manual input and deliberate clearing survive late lookup: ${manual || 'empty'}`, async ({ page }) => {
     await setup(page); let finish = () => {}; const gate = new Promise<void>(resolve => finish = resolve);
@@ -42,7 +43,7 @@ test.describe('Smart Add', () => {
     await page.getByLabel('Word or phrase').fill('subtle'); await expect(page.getByText('Finding meaning…')).toBeVisible();
     const meaning = page.getByLabel('Meaning', { exact: true }); await meaning.fill('先写一点'); await meaning.fill(manual); finish();
     await page.waitForTimeout(200); await expect(meaning).toHaveValue(manual);
-    await page.getByLabel('Content type').selectOption('expression'); await page.waitForTimeout(700); await expect(meaning).toHaveValue(manual);
+    await selectContentType(page, 'expression'); await page.waitForTimeout(700); await expect(meaning).toHaveValue(manual);
   });
   test('old word responses cannot overwrite a newer word', async ({ page }) => {
     await setup(page); let release = () => {}; const gate = new Promise<void>(resolve => release = resolve);
@@ -70,9 +71,9 @@ test.describe('Smart Add', () => {
     const writes = await setup(page); const requests: { word: string; type: string }[] = [];
     await page.route('**/api/smart-add/meaning', route => { requests.push(route.request().postDataJSON()); return route.fulfill({ json: { meaning: '我不会这么说。', source: 'translation' } }); });
     const sentence = "I wouldn't put it that way.";
-    await page.getByLabel('Word or phrase').fill(sentence);await page.getByLabel('Content type').selectOption('expression');
+    await page.getByLabel('Word or phrase').fill(sentence);await selectContentType(page, 'expression');
     await expect(page.getByLabel('Meaning', { exact: true })).toHaveValue('我不会这么说。');
-    expect(requests.at(-1)).toEqual({ word: sentence, type: 'expression' });
+    await expect.poll(() => requests.at(-1)).toEqual({ word: sentence, type: 'expression' });
     await expect(page.getByText('Auto-filled · Editable · Translation')).toBeVisible();
     await page.getByRole('button', { name: /Add to my library/ }).click(); expect(writes[0]).toMatchObject({ word: sentence, meaning: '我不会这么说。', item_type: 'expression' });
   });

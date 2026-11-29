@@ -16,6 +16,7 @@ export type DictionaryEnrichment = {
   aiMeaning?: string;
   senses?: LearningSense[];
   usageExample?: string;
+  usageExampleTranslation?: string;
   comparisons: LearningPhrase[];
   collocations: LearningPhrase[];
   contexts: string[];
@@ -75,10 +76,11 @@ export function parseEnrichment(raw:unknown,input:EnrichmentInput):DictionaryEnr
   if(chosen>0)senses.unshift(senses.splice(chosen,1)[0]);
   const example=plain(data.usageExample,280);
   const usageExample=(input.target==='zh-CN'?/\p{Script=Han}/u:/\p{Script=Latin}/u).test(example)?example:'';
+  const usageExampleTranslation=usageExample&&input.target!==input.explanation?explains(data.usageExampleTranslation):'';
   // The provider attaches these fields to its original first sense. If we
   // move a different sense into that position, keep the verified meanings.
   const primaryNotes=chosen>0?{comparisons:[],collocations:[],contexts:[],usage:''}:
-    {comparisons,collocations,contexts,usage,...(usageExample?{usageExample}:{})};
+    {comparisons,collocations,contexts,usage,...(usageExample?{usageExample}:{}),...(usageExampleTranslation?{usageExampleTranslation}:{})};
   const definition=explains(data.aiMeaning);
   const aiMeaning=definition.length<=180&&!/[\r\n]/.test(definition)&&
     !conflictingSense(input.meaning||'',definition)?definition:'';
