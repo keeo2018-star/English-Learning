@@ -130,6 +130,9 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
     const grammar=referenceSense(result,word,meaning);
     const sensePronunciation=target==='en'?pronunciationSense(word,grammar):null;
     const ai=learningNotes.notes;
+    const savedMeaning=meaning.trim();
+    const compactMeaning=Array.from(savedMeaning).length>180?primaryMeaning(savedMeaning,150):savedMeaning;
+    const notes=notesInput&&ai?<LearningNotes notes={ai}/>:null;
     const formId=dialogId+'-meaning';
     return <Sheet footer={editingMeaning&&<><Button type="button" variant="secondary" disabled={meaningBusy} onClick={finishEditing}>Cancel</Button><Button type="submit" form={formId} disabled={meaningBusy}>{meaningBusy?'Saving…':'Save meaning'}</Button></>} id={dialogId} portal title={editingMeaning?"Edit meaning":"Dictionary"} wide swipe={!editingMeaning&&!blockClose} onBackdrop bodyRef={dialog} busy={meaningBusy} returnFocus={returnFocus} onClose={requestClose}>
  {editingMeaning&&<form id={formId} className={styles.meaningEditor} onSubmit={saveMeaning} aria-label="Edit my meaning">
@@ -159,19 +162,19 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
  </section>}
  {!trail.length&&(onSaveMeaning||meaning)&&<aside className={styles.personal}>
  <div className={styles.personalHeader}><h3 className="wb-ui-text">{onSaveMeaning?"My meaning":"Meaning"}</h3>{onSaveMeaning && !editingMeaning && <IconButton ref={editButton} icon="pencil" label="Edit my meaning" onClick={beginEditing}/>}</div>
- <p className="wb-learning-content">{primaryMeaning(meaning)}</p>{primaryMeaning(meaning)!==meaning&&<Disclosure label="Full saved meaning"><p className="wb-learning-content">{meaning}</p></Disclosure>}{meaningSaved && <span role="status" className={`${styles.savedNote} wb-ui-text`}>Meaning saved.</span>}
+ <p className="wb-learning-content">{compactMeaning}</p>{compactMeaning!==savedMeaning&&<Disclosure label="Show more"><p className="wb-learning-content">{meaning}</p></Disclosure>}{meaningSaved && <span role="status" className={`${styles.savedNote} wb-ui-text`}>Meaning saved.</span>}
  </aside>}
  {englishReference&&!result && !error && <LoadingState label="Looking up dictionary reference…"/>}
  {error && <div><Feedback>{error.status===404?(/\s/u.test(word)?'No exact reference for this expression.':'No exact dictionary entry available.'):error.message}</Feedback>{error.status!==404&&error.status!==400&&<Button variant="ghost" onClick={() => { setError(null); setResult(null); setAttempt(v => v + 1); }}>Try again</Button>}</div>}
  {!trail.length&&<VisibleReferenceExample.Provider value={setVisibleExample}>{details}</VisibleReferenceExample.Provider>}
  {!trail.length&&contentIssues({word,meaning,example}).length>0&&<Disclosure label="Check saved learning content"><p className="wb-supporting">Your original content is unchanged. Review the intended meaning and edit only if needed.</p><ul>{contentIssues({word,meaning,example}).map(issue=><li key={issue}>{issue}</li>)}</ul>{onSaveMeaning&&<button type="button" className="text-button" onClick={beginEditing}>Choose my meaning</button>}</Disclosure>}
  {closeAlert&&blockClose&&<p role="alert">Save or cancel your entry edit before closing.</p>}
- {result && <DictionaryReferenceContent key={word} result={collection?.explanation_language==='en'?{...result,chinese:[],examples:result.examples.map(example=>({...example,translation:''}))}:result} word={word} savedMeaning={meaning} savedExample={!trail.length?example:undefined} visibleExample={visibleExample}/>}
- {collection&&!englishReference&&<Disclosure label="Definitions / Other meanings" lazy><CollectionReference key={collection.target_language + ":" + word} word={word} language={collection.target_language}/></Disclosure>}
- {notesInput&&learningNotes.notes&&<LearningNotes input={notesInput} notes={learningNotes.notes}/>}
+ {result && <DictionaryReferenceContent key={word} result={collection?.explanation_language==='en'?{...result,chinese:[],examples:result.examples.map(example=>({...example,translation:''}))}:result} word={word} savedMeaning={meaning} savedExample={!trail.length?example:undefined} visibleExample={visibleExample} beforeReferences={notes}/>}
+ {!result&&notes}
+ {collection&&!englishReference&&<Disclosure label="Definitions" lazy><CollectionReference key={collection.target_language + ":" + word} word={word} language={collection.target_language}/></Disclosure>}
  {englishReference&&<>
  <Disclosure label="Real-world examples" lazy unmountOnClose><VideoContextSection key={"video:"+word} word={word} /></Disclosure>
- {isOriginalEnglish(collection)&&<Disclosure label="Related & Compare" lazy><RelatedWords referenceReady={!!result||!!error} key={"related:"+word+meaning} word={word} meaning={!trail.length?meaning.trim()||result?.chinese[0]||'':result?.chinese[0]||''} synonyms={result?.synonyms||[]} onOpen={navigate} onSave={onRelatedSave} savedWords={savedWords}/></Disclosure>}</>}
+ {isOriginalEnglish(collection)&&<Disclosure label="Related words" lazy><RelatedWords referenceReady={!!result||!!error} key={"related:"+word+meaning} word={word} meaning={!trail.length?meaning.trim()||result?.chinese[0]||'':result?.chinese[0]||''} synonyms={result?.synonyms||[]} onOpen={navigate} onSave={onRelatedSave} savedWords={savedWords}/></Disclosure>}</>}
 
 
  {!trail.length&&management}

@@ -128,7 +128,7 @@ test('Dictionary returns focus to its trigger and keeps the revealed Review card
  await page.locator('#app-content').focus();
  await trigger.dispatchEvent('click');
  const dialog=page.getByRole('dialog');
- await dialog.locator('summary').filter({hasText:'Definitions / Other meanings'}).click();await expect(dialog.getByText('hello',{exact:true})).toBeVisible();
+ await dialog.locator('summary').filter({hasText:'Definitions'}).click();await expect(dialog.getByText('hello',{exact:true})).toBeVisible();
  const popupPromise=page.waitForEvent('popup');
  await dialog.getByRole('link',{name:'Wiktionary contributors'}).click();
  await (await popupPromise).close();

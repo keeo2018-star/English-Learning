@@ -94,7 +94,7 @@ test('a missing dictionary reference keeps saved content and the pronunciation a
  await page.goto('/library');
  await page.getByRole('button',{name:'Dictionary for callous'}).click();
  const sheet=page.getByRole('dialog',{name:'Dictionary'});
- await expect(sheet.getByText('Saved example · check meaning',{exact:true})).toBeVisible();
+ await expect(sheet.getByText('Saved example',{exact:true})).toBeVisible();
  await expect(sheet.getByText('冷酷无情的',{exact:true})).toBeVisible();
  await expect(sheet.getByRole('button',{name:'Play pronunciation',exact:true})).toHaveCount(2);
 });

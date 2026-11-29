@@ -5,7 +5,6 @@ import {aiStatus,requestEnrichment,cachedEnrichment,type AiStatus} from '@/lib/a
 import type {DictionaryEnrichment,EnrichmentInput} from '@/lib/dictionary-enrichment';
 import {Disclosure} from '@/components/ui/disclosure';
 import {Button} from '@/components/ui/button';
-import {HighlightWord} from './highlight-word';
 import styles from './dictionary.module.css';
 
 export function useLearningNotes(input:EnrichmentInput|null) {
@@ -60,19 +59,19 @@ export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNote
   </div>;
 }
 
-export function LearningNotes({input,notes}:{input:EnrichmentInput;notes:DictionaryEnrichment}) {
-  if(!notes.comparisons.length&&!notes.collocations.length&&!notes.contexts.length&&!notes.usage)return null;
+export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
+  if(!notes.comparisons.length&&!notes.collocations.length&&!notes.contexts.length&&!notes.usage&&!notes.usageExample)return null;
   return <Disclosure label="Learning notes" defaultOpen>
     <section className={styles.learningNotes} aria-label="AI learning notes">
-      <small>AI-assisted suggestions</small>
       {notes.comparisons.length>0&&<Disclosure label="Compare words" defaultOpen><dl>
         {notes.comparisons.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}{item.coreMeaning&&<p><strong>Meaning:</strong> {item.coreMeaning}</p>}{item.register&&<p><strong>Tone:</strong> {item.register}</p>}{item.situation&&<p><strong>Use:</strong> {item.situation}</p>}{item.example&&<p>{item.example}</p>}</dd></div>)}
       </dl></Disclosure>}
-      {notes.collocations.length>0&&<section><h4>Suggested collocations</h4><dl>
-        {notes.collocations.map(item=><div key={item.expression}><dt><HighlightWord text={item.expression} target={input.word}/></dt><dd>{item.explanation}</dd></div>)}
+      {notes.collocations.length>0&&<section><h4>Collocations</h4><dl>
+        {notes.collocations.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}</dd></div>)}
       </dl></section>}
-      {(notes.contexts.length>0||notes.usage)&&<section><h4>When to use it</h4>
+      {(notes.contexts.length>0||notes.usage||notes.usageExample)&&<section><h4>Usage</h4>
         {notes.usage&&<p>{notes.usage}</p>}
+        {notes.usageExample&&<p className={styles.usageExample}>{notes.usageExample}</p>}
         {notes.contexts.length>0&&<ul>{notes.contexts.map(context=><li key={context}>{context}</li>)}</ul>}
       </section>}
     </section>

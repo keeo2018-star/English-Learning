@@ -2,6 +2,8 @@
 
 import {DefinitionList,BilingualExample} from '@/components/learning/reference-reading';
 import {bestDisplayExample} from '@/lib/example-quality';
+import {referenceSense} from '@/lib/dictionary-sense';
+import type { ReactNode } from 'react';
 import {primaryMeaning} from '@/lib/learning-quality';
 import type { TargetLanguage } from '@/lib/collections';
 import type {DictionaryResult} from '@/lib/dictionary';
@@ -25,7 +27,7 @@ export function DictionaryPronunciation({word,phonetics,showErrors=true,activeSt
       : <PronunciationControl text={word} language={language} showErrors={showErrors} activeStyle={activeStyle} utility/>}
   </div>;
 }
-export function DictionaryReferenceContent({result,word,hideChinese=false,savedMeaning='',savedExample,visibleExample=''}:{result:DictionaryResult;word:string;hideChinese?:boolean;savedMeaning?:string;savedExample?:string;visibleExample?:string}){
+export function DictionaryReferenceContent({result,word,hideChinese=false,savedMeaning='',savedExample,visibleExample='',beforeReferences}:{result:DictionaryResult;word:string;hideChinese?:boolean;savedMeaning?:string;savedExample?:string;visibleExample?:string;beforeReferences?:ReactNode}){
   const primary=visibleExample?undefined:bestDisplayExample(word,savedMeaning||result.chinese[0]||result.english[0]?.definition||'',result.examples);
   const displayKey=(value?:string)=>value?.normalize('NFC').replace(/\s+/g,' ').trim()||'';
   const seen=new Set<string>();
@@ -36,13 +38,23 @@ export function DictionaryReferenceContent({result,word,hideChinese=false,savedM
   ].filter(group=>group.entries.length>0);
   const examples=(rows:DictionaryResult['examples'])=>rows.map((example,index)=><BilingualExample key={index} dictionary
     source={<HighlightWord text={example.source} target={word}/>} translation={example.translation}/>);
-  return <div className={styles.reference}>
+  const exampleGroups=new Map<string,DictionaryResult['examples']>();
+  for(const example of remaining){
+    const sense=referenceSense(result,word,example.translation||'')||'Sense not verified';
+    const group=exampleGroups.get(sense);
+    if(group)group.push(example);
+    else exampleGroups.set(sense,[example]);
+  }
+  return <>
     {primary&&<BilingualExample label="Example" dictionary source={<HighlightWord text={primary.source} target={word}/>} translation={primary.translation}/>}
-    {!!groups.length&&<Disclosure label="Definitions / Other meanings">
+    {beforeReferences}
+    <div className={styles.reference}>
+    {!!groups.length&&<Disclosure label="Definitions">
       {groups.map(({title,entries})=><section key={title}><h3>{title}</h3>{entries.length>0&&<DefinitionList items={entries}/>}</section>)}
     </Disclosure>}
-    {remaining.length>0&&<Disclosure label={`More examples (${remaining.length})`}><p className="wb-supporting">Other senses may appear here. Your meaning: {primaryMeaning(savedMeaning)||'not selected'}.</p>{examples(remaining)}</Disclosure>}
+    {remaining.length>0&&<Disclosure label={`More examples (${remaining.length})`}><p className="wb-supporting">Other senses may appear here. Your meaning: {primaryMeaning(savedMeaning)||'not selected'}.</p>{[...exampleGroups].map(([sense,items])=><section key={sense}><h3>{sense}</h3>{examples(items)}</section>)}</Disclosure>}
     {!groups.length&&!result.examples.length&&<p>No definitions or examples available for this entry.</p>}
     <small className={styles.credit}>Dictionary reference via UAPI.</small>
-  </div>;
+    </div>
+  </>;
 }

@@ -60,7 +60,7 @@ export function ContextExample({item,owner,lookup=true,language='en',labelExampl
    {details?.exampleSource==='ai'&&!details.highlight?text:<HighlightWord text={text} target={item.word} surface={trusted?details?.highlight:undefined} language={language}/>}
    {trusted&&details?.exampleTranslation&&<small className="saved-learning-note">{details.exampleTranslation}</small>}
   </blockquote>}
-  {labelExample&&!review&&item.example?.trim()&&!trusted&&<Disclosure label="Saved example · check meaning"><p className="wb-supporting">This example has not been confirmed for your meaning. Your original text is kept.</p><BilingualExample sourceLanguage={language} source={item.example} translation={vocabularyDetails(item.learning_details,item.example,language)?.exampleTranslation}/></Disclosure>}
+  {labelExample&&!review&&item.example?.trim()&&!trusted&&<Disclosure label="Saved example"><p className="wb-supporting">This example has not been confirmed for your meaning. Your original text is kept.</p><BilingualExample sourceLanguage={language} source={item.example} translation={vocabularyDetails(item.learning_details,item.example,language)?.exampleTranslation}/></Disclosure>}
   {item.personal_note&&<Disclosure label="Personal note"><p className="saved-learning-note">{item.personal_note}</p></Disclosure>}
  </>;
 }

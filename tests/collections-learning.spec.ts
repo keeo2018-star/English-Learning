@@ -51,7 +51,7 @@ test('Chinese resolves to French, manual meanings survive stale lookup, and Fren
  });await page.getByRole('button',{name:'Dictionary for profiter de cette occasion',exact:true}).click();
  const reference=page.getByRole('dialog');
  await expect(reference).toContainText('把握这个机会');
- await reference.locator('summary').filter({hasText:'Definitions / Other meanings'}).click();await expect(reference).toContainText('Take advantage of this opportunity.');
+ await reference.locator('summary').filter({hasText:'Definitions'}).click();await expect(reference).toContainText('Take advantage of this opportunity.');
  await expect(reference.getByRole('link',{name:'Wiktionary contributors'})).toBeVisible();expect(f.dictionaryCalls()).toBe(before);expect(f.lookups.some(request=>request.target==='fr')).toBe(true);
 });
 

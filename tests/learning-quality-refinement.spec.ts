@@ -43,7 +43,7 @@ for(const width of [320,375,390,430,768,1280])test(`concise sense, progressive D
  await expect(page.locator('.wb-app-frame')).toHaveCSS('overflow','hidden');
  const buttons=sheet.getByRole('button',{name:'Play pronunciation',exact:true});
  const uk=(await buttons.nth(0).boundingBox())!,us=(await buttons.nth(1).boundingBox())!;expect(Math.abs(uk.y-us.y)).toBeLessThan(3);
- await sheet.locator('summary').filter({hasText:'Definitions / Other meanings'}).click();
+ await sheet.locator('summary').filter({hasText:'Definitions'}).click();
  await expect(sheet.getByRole('heading',{name:'English definitions'})).toBeVisible();
  expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  await shot(page,`dictionary-${width}`);
@@ -97,7 +97,7 @@ test('AI states are compact, deliberate and quota failure is retryable',async({p
 test('Related requests time out and can retry without a perpetual loading card',async({page})=>{
  test.setTimeout(25000);await fixture(page);let hanging=true;
  await page.route('**/api/related-words?*',async route=>{if(hanging)await new Promise(resolve=>setTimeout(resolve,10500));try{await route.fulfill({json:{items:[]}});}catch{/* timed out request */}});
- await page.goto('/library');const sheet=await openDictionary(page);await sheet.locator('summary').filter({hasText:'Related & Compare'}).click();
+ await page.goto('/library');const sheet=await openDictionary(page);await sheet.locator('summary').filter({hasText:'Related words'}).click();
  await expect(sheet.getByRole('button',{name:'Try related words again'})).toBeVisible({timeout:12000});
  hanging=false;await sheet.getByRole('button',{name:'Try related words again'}).click();await expect(sheet.getByText('No reliable connections for this meaning yet.')).toBeVisible();
 });
