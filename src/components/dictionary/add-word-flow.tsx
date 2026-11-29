@@ -36,6 +36,7 @@ import voiceStyles from '@/components/voice-notes/voice-notes.module.css';
 const cache = new Map<string, Suggestion[]>();
 const knownMeanings = new Map<string, string>();
 type Candidate = SearchItem & Partial<TranslationCandidate>;
+const candidateKey = (item: Candidate) => JSON.stringify([item.english, item.meaning, item.partOfSpeech]);
 export type AddDraft={translationContext?:string; candidateEdits?:Record<string,string>; candidates?:Candidate[]; selectedId?:string; ambiguous?:boolean;query:string;word:string;meaning:string;type:string;context:string;manual:boolean;voice:VoiceDraft|null;example:string;exampleSource:SearchItem['source'];source:TargetLanguage|'auto';request?:{fingerprint:string;id:string}|null};
 type CollectionCapture={collection?:LearningCollection;initialDraft?:AddDraft;onDraftChange?:(draft:AddDraft)=>void;onInteractionBusy?:(busy:boolean)=>void};
 export function AddWordFlow(props: CollectionCapture&{
@@ -61,7 +62,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   const [showAllCandidates,setShowAllCandidates]=useState(false);
   const [selectedId,setSelectedId]=useState(initialDraft?.selectedId||'');
   const [ambiguous,setAmbiguous]=useState(initialDraft?.ambiguous||false);
-  const selectedCandidate=candidates.find(item=>(item.id||item.english)===selectedId);
+  const selectedCandidate=candidates.find(item=>candidateKey(item)===selectedId||(item.id||item.english)===selectedId);
   function clearCandidates(){setCandidates([]);setShowAllCandidates(false);setSelectedId('');setAmbiguous(false);setCandidateEdits({});}
   const [source,setSource]=useState<TargetLanguage|'auto'>(initialDraft?.source||'auto');
   const chinese=inputLanguage(query,target,source)!==target;
@@ -85,7 +86,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     ? {
       originalInput: query, sourceLanguage: inputLanguage(query,target,source), explanationLanguage: explanation,
       source: selectedCandidate?.source, reference: selectedCandidate?.reference, expressionType: selectedCandidate?.expressionType,
-      lemma: selectedCandidate?.lemma, partOfSpeech: selectedCandidate?.partOfSpeech, usage: selectedCandidate?.usage,
+      lemma: selectedCandidate?.lemma, partOfSpeech: meaning===selectedCandidate?.meaning?selectedCandidate?.partOfSpeech:undefined, usage: selectedCandidate?.usage,
       register: selectedCandidate?.register, region: selectedCandidate?.region,
       exampleSource: suggestedExample ? exampleSource : undefined,
       exampleTranslation: suggestedExample ? selectedCandidate?.exampleTranslation : undefined,
@@ -129,12 +130,14 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     }catch{if(ticket===pendingClipboard.current)setInputError('Clipboard access is unavailable. Use the system Paste action in the text field.');}
     finally{clearTimeout(timer);if(ticket===pendingClipboard.current)setPasting(false);}
   }
-  function selectCandidate(item:Candidate){
+  function selectCandidate(item:Candidate,explicit=false){
     if(formIsComposing(input.current?.form)||!validTitle(item.english))return;
-    changeWord(item.english);setSelectedId(item.id||item.english);setExampleSource(item.source);
-    const key=item.id||item.english;
-    const savedEdit=Object.hasOwn(candidateEdits,key)?candidateEdits[key]:undefined;
-    const preserveMeaning=savedEdit!==undefined||manual.current&&(word===item.english||!selectedCandidate);
+    const key=candidateKey(item);
+    changeWord(item.english);setSelectedId(key);setExampleSource(item.source);
+    const legacyKey=item.id||item.english;
+    const savedEdit=Object.hasOwn(candidateEdits,key)?candidateEdits[key]:
+      Object.hasOwn(candidateEdits,legacyKey)?candidateEdits[legacyKey]:undefined;
+    const preserveMeaning=savedEdit!==undefined||manual.current&&(explicit?selectedCandidate===item:word===item.english||!selectedCandidate);
     if(savedEdit!==undefined)setMeaning(savedEdit);
     if(!preserveMeaning)setMeaning(item.meaning);
     manual.current=preserveMeaning;
@@ -164,12 +167,25 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       const seen=new Set<string>();
       const clean=results.filter(item=>{
         if(!item||!validTitle(item.english,ITEM_TEXT_LIMIT)||typeof item.meaning!=='string')return false;
-        const key=item.english.normalize('NFC').replace(/\s+/g,' ');
+        const key=JSON.stringify([item.english.normalize('NFC').replace(/\s+/g,' '),item.meaning.trim(),item.partOfSpeech]);
         if(seen.has(key))return false;seen.add(key);return true;
       }).slice(0,5);
       if(!clean.length)throw Error('No usable match. Try a more specific expression.');
-      setCandidates(clean);setShowAllCandidates(false);setAmbiguous(unclear);
-      selectCandidate(clean[0]);
+      const multipleSenses = new Set(clean.map(item=>item.english)).size < clean.length;
+      setCandidates(clean);setShowAllCandidates(false);setAmbiguous(unclear||multipleSenses);
+      const retained=selectedCandidate&&clean.find(item=>item.english===selectedCandidate.english &&
+        item.meaning===selectedCandidate.meaning && item.partOfSpeech===selectedCandidate.partOfSpeech);
+      if(retained)setSelectedId(candidateKey(retained));
+      else if(!multipleSenses&&!selectedCandidate&&(!meaningInput.current?.value.trim()||!manual.current))selectCandidate(clean[0]);
+      else {
+        setSelectedId('');
+        if(multipleSenses||selectedCandidate){
+          if(!manual.current&&!selectedCandidate)setMeaning('');
+          setSuggestedExample('');
+          manual.current=true;
+          setStatus('Choose the intended meaning from the translations.');
+        }
+      }
     }catch(error){
       if(ticket===queryVersion.current&&!controller.signal.aborted)setResolveError(
         error instanceof TranslationRequestError ? error.message
@@ -375,10 +391,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       <h2>Translations</h2>
       <div role="group" aria-label="Translation candidates" className={styles.candidates}>
         {candidates.slice(0,showAllCandidates?candidates.length:3).map((item,index)=>
-          <button type="button" key={item.id||item.english} aria-pressed={item===selectedCandidate}
-            onClick={()=>selectCandidate(item)} disabled={busy||voiceBusy||resolving}>
+          <button type="button" key={candidateKey(item)} aria-pressed={item===selectedCandidate}
+            onClick={()=>selectCandidate(item,true)} disabled={busy||voiceBusy||resolving}>
             <strong>{item.english}</strong>
-            <small>{[index===0?(item.source==='ai'&&!ambiguous?'Best match':'Suggested match'):'',item.usage,item.register,item.region].filter(Boolean).join(' · ')||item.meaning}</small>
+            <small>{[index===0?(item.source==='ai'&&!ambiguous?'Best match':'Suggested match'):'',item.partOfSpeech,item.usage,item.register,item.region].filter(Boolean).join(' · ')||item.meaning}</small>
           </button>)}
       </div>
       {candidates.length>3&&<button type="button" className="text-button" aria-expanded={showAllCandidates}
@@ -426,7 +442,6 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
         onSelect={value=>{
           if(formIsComposing(input.current?.form))return;
           if(voice&&itemType({word,item_type:value==='auto'?null:value as 'word'|'expression'})==='word'){setPendingType(value);return;}
-          if(meaning.trim())manual.current=true;
           version.current++;setAttemptId('');setType(value);
         }}/>
       <Button variant="ghost" size="small" compactSurface disabled={busy||resolving||!validTitle(word)}

@@ -73,7 +73,7 @@ test.describe('Smart Add', () => {
     const sentence = "I wouldn't put it that way.";
     await page.getByLabel('Word or phrase').fill(sentence);await selectContentType(page, 'expression');
     await expect(page.getByLabel('Meaning', { exact: true })).toHaveValue('我不会这么说。');
-    expect(requests.at(-1)).toEqual({ word: sentence, type: 'expression' });
+    await expect.poll(() => requests.at(-1)).toEqual({ word: sentence, type: 'expression' });
     await expect(page.getByText('Auto-filled · Editable · Translation')).toBeVisible();
     await page.getByRole('button', { name: /Add to my library/ }).click(); expect(writes[0]).toMatchObject({ word: sentence, meaning: '我不会这么说。', item_type: 'expression' });
   });

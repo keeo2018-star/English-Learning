@@ -120,3 +120,16 @@ test('structured Gemini requests carry only the intended translation input for e
     assert.equal(entryResult.candidates[0].english, expression);
   }
 });
+
+
+test('same-spelling translations with explicit grammatical senses remain separately selectable', () => {
+  const settings = {...input, query:'collected', source:'en'};
+  const result = parseTranslation({ candidates: [
+    entry('collected','已收集', '', '', {partOfSpeech:'verb'}),
+    entry('collected','冷静镇定', '', '', {partOfSpeech:'adjective'}),
+    entry('collected','冷静镇定', '', '', {partOfSpeech:'adjective'}),
+  ] }, settings);
+  assert.deepEqual(result.candidates.map(item=>item.meaning), ['已收集','冷静镇定']);
+  assert.equal(new Set(result.candidates.map(item=>item.id)).size,2);
+  assert.deepEqual(parseTranslation(result,settings),result);
+});

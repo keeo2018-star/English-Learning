@@ -120,3 +120,30 @@ for(const width of [320,375,390,430,1440]){
     console.log(JSON.stringify(measurements));
   });
 }
+
+test('same-spelling choices retain the selected sense across regeneration',async({page})=>{
+  await mockCloud(page,route=>route.fulfill({json:[]}));
+  await page.route('**/api/ai-dictionary',route=>route.fulfill({json:route.request().method()==='GET'?{available:true}:{result:{
+    ambiguous:true,candidates:[
+      {id:'collected-v',english:'collected',partOfSpeech:'verb',meaning:'已收集',source:'ai'},
+      {id:'collected-adj',english:'collected',partOfSpeech:'adjective',meaning:'冷静镇定',source:'ai'},
+    ],
+  }}}));
+  await page.goto('/add');
+  await page.getByRole('combobox',{name:'Word or phrase'}).fill('collected');
+  const meaning=page.getByRole('textbox',{name:'Meaning',exact:true});
+  await meaning.fill('我的释义');
+  await page.getByRole('button',{name:'Translate with AI',exact:true}).click();
+  await expect(meaning).toHaveValue('我的释义');
+  await expect(page.getByRole('button',{name:/collected.*verb/})).toBeVisible();
+  await page.getByRole('button',{name:/collected.*adjective/}).click();
+  await expect(meaning).toHaveValue('冷静镇定');
+  const regenerate=page.getByRole('button',{name:'Regenerate with AI',exact:true});
+  await Promise.all([
+    page.waitForResponse(response=>response.url().endsWith('/api/ai-dictionary')&&response.request().method()==='POST'),
+    regenerate.click(),
+  ]);
+  await expect(regenerate).toBeEnabled();
+  await expect(page.getByRole('button',{name:/collected.*adjective/})).toHaveAttribute('aria-pressed','true');
+  await expect(meaning).toHaveValue('冷静镇定');
+});
