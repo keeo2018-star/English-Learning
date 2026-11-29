@@ -31,7 +31,7 @@ export async function requestTranslation(
 
 export async function requestEnrichment(input:import('./dictionary-enrichment').EnrichmentInput,signal:AbortSignal) {
   const h=await headers(),key=JSON.stringify([h.Authorization||'signed-out',input]),cached=enrichmentCache.get(key);
-  if(cached)return cached;
+  if(cached?.senses?.length)return cached;
   const response=await fetch('/api/ai-dictionary',{method:'POST',headers:h,signal:AbortSignal.any([signal,AbortSignal.timeout(23000)]),
     body:JSON.stringify({mode:'enrichment',consent:true,q:input.word,target:input.target,explanation:input.explanation,level:input.level,partOfSpeech:input.partOfSpeech,meaning:input.meaning})});
   const data=await response.json();

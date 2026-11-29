@@ -46,14 +46,14 @@ export function useLearningNotes(input:EnrichmentInput|null) {
 
 export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNotes>}) {
   const {status,notes,error,busy,generate,checkAgain}=state;
-  if(notes)return null;
+  if(notes?.senses?.length)return null;
   const checking=!status;
   const unavailable=status?.available===false;
   return <div className={styles.aiMeaningAction}>
     <Button className={styles.aiMeaningButton} variant="ghost" size="small" compactSurface
-      aria-label={unavailable?"Check again":error?"Retry AI meaning":"AI meaning"} disabled={checking||busy} aria-busy={checking||busy}
+      aria-label={unavailable?"Check again":error?"Retry AI meaning":notes?"Expand AI meaning":"AI meaning"} disabled={checking||busy} aria-busy={checking||busy}
       onClick={unavailable?checkAgain:()=>void generate()}>
-      {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':'AI meaning'}
+      {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}
     </Button>
     <small>Sends this entry, its meaning and learning settings to Gemini.</small>
     {error&&<p role="status">{error}</p>}

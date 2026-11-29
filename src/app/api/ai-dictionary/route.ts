@@ -78,9 +78,12 @@ async function enrich(request:Request,body:Record<string,unknown>,cacheOnly=fals
     const meaning=typeof body.meaning==='string'?body.meaning.trim().slice(0,2000):'';
     const input={word,target,explanation,partOfSpeech,level,meaning} satisfies import('@/lib/dictionary-enrichment').EnrichmentInput;
     c=await client(request);
-    hash=createHash('sha256').update('noted-dictionary-enrichment-v2:'+JSON.stringify(input)).digest('hex');
+    const enrichmentKey=(version:number)=>createHash('sha256').update(`noted-dictionary-enrichment-v${version}:`+JSON.stringify(input)).digest('hex');
+    hash=enrichmentKey(3);
     if(cacheOnly){
-      const hit=await c.from('noted_ai_entries').select('payload').eq('query_hash',hash).gt('expires_at',new Date().toISOString()).maybeSingle();
+      const lookup=(key:string)=>c!.from('noted_ai_entries').select('payload').eq('query_hash',key).gt('expires_at',new Date().toISOString()).maybeSingle();
+      let hit=await lookup(hash);
+      if(!hit.error&&!hit.data?.payload)hit=await lookup(enrichmentKey(2));
       if(hit.error)return Response.json({available:false,message:'AI cache is unavailable.'},{headers});
       let result=null;
       if(hit.data?.payload){try{result=parseEnrichment(hit.data.payload,input);}catch{/* Ignore expired-format or malformed cached data. */}}

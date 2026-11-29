@@ -23,6 +23,7 @@ import { RelatedWords,type RelatedInput } from './related-words';
 import {stopPronunciation} from '@/lib/pronunciation';
 import {DictionaryPronunciation,DictionaryReferenceContent} from './dictionary-reference';
 import {BilingualSearch} from './bilingual-search';
+import {pronunciationSense,referenceSense} from '@/lib/dictionary-sense';
 import {AiMeaningAction,LearningNotes,useLearningNotes} from './learning-notes';
 import { VideoContextSection } from './video-context-section';
 export function DictionaryButton({ word, meaning, onSaveMeaning,onRelatedSave,savedWords,collection,example, browse, details, metadata, management, blockClose }: {
@@ -126,6 +127,9 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
     const notesInput=useMemo(()=>notesReady?{word,target,explanation,level,partOfSpeech,meaning:sense}:null,
       [notesReady,word,target,explanation,level,partOfSpeech,sense]);
     const learningNotes=useLearningNotes(notesInput);
+    const grammar=referenceSense(result,word,meaning);
+    const sensePronunciation=target==='en'?pronunciationSense(word,grammar):null;
+    const ai=learningNotes.notes;
     const formId=dialogId+'-meaning';
     return <Sheet footer={editingMeaning&&<><Button type="button" variant="secondary" disabled={meaningBusy} onClick={finishEditing}>Cancel</Button><Button type="submit" form={formId} disabled={meaningBusy}>{meaningBusy?'Saving…':'Save meaning'}</Button></>} id={dialogId} portal title={editingMeaning?"Edit meaning":"Dictionary"} wide swipe={!editingMeaning&&!blockClose} onBackdrop bodyRef={dialog} busy={meaningBusy} returnFocus={returnFocus} onClose={requestClose}>
  {editingMeaning&&<form id={formId} className={styles.meaningEditor} onSubmit={saveMeaning} aria-label="Edit my meaning">
@@ -137,12 +141,22 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
  {searchOnly?<BilingualSearch onSave={onRelatedSave} savedWords={savedWords}/>:<div className={styles.content}>
  {trail.length>0&&<button type="button" className="text-button" onClick={back}>Back to {trail.length>1?trail[trail.length-2].word:rootWord}</button>}
  <h2 className={`${styles.hero} wb-learning-content`}>{word}</h2>
- {learningNotes.notes?.aiMeaning&&<section aria-label="AI meaning" className={styles.aiMeaning}>
-   <h3>AI meaning</h3>
-   <p className="wb-learning-content" lang={explanation}>{learningNotes.notes.aiMeaning}</p>
- </section>}
  <AiMeaningAction state={learningNotes}/>
- {<DictionaryPronunciation word={word} language={collection?.target_language} phonetics={result?.phonetics??[]} partOfSpeech={result?.english[0]?.partOfSpeech} activeStyle/>}
+ {sensePronunciation ? <p className="wb-supporting">{grammar}{sensePronunciation.ipa&&
+   <> · {sensePronunciation.ipa[0]}{sensePronunciation.ipa[1]!==sensePronunciation.ipa[0]&&<> UK · {sensePronunciation.ipa[1]} US</>}</>}
+   <small className={styles.senseAudioNote}>Sense-specific audio is unavailable.</small>
+ </p> : <DictionaryPronunciation word={word} language={collection?.target_language} phonetics={result?.phonetics??[]} partOfSpeech={grammar} activeStyle/>}
+ {(ai?.senses?.length||ai?.aiMeaning)&&<section aria-label="AI meaning" className={styles.aiMeaning}>
+   <h3>AI meaning</h3>
+   {ai.senses?.length ? ai.senses.map(item=>{
+     const ipa=target==='en'?pronunciationSense(word,item.partOfSpeech)?.ipa:undefined;
+     return <div className={styles.aiSense} key={item.meaning}>
+       <small>{item.partOfSpeech}{ipa&&<> · {ipa[0]}{ipa[0]!==ipa[1]&&<> UK · {ipa[1]} US</>}</>}</small>
+       <p className="wb-learning-content" lang={explanation}><strong>{item.meaning}</strong></p>
+       <p lang={explanation}>{item.context}</p>
+     </div>;
+   }) : <p className="wb-learning-content" lang={explanation}>{ai.aiMeaning}</p>}
+ </section>}
  {!trail.length&&(onSaveMeaning||meaning)&&<aside className={styles.personal}>
  <div className={styles.personalHeader}><h3 className="wb-ui-text">{onSaveMeaning?"My meaning":"Meaning"}</h3>{onSaveMeaning && !editingMeaning && <IconButton ref={editButton} icon="pencil" label="Edit my meaning" onClick={beginEditing}/>}</div>
  <p className="wb-learning-content">{primaryMeaning(meaning)}</p>{primaryMeaning(meaning)!==meaning&&<Disclosure label="Full saved meaning"><p className="wb-learning-content">{meaning}</p></Disclosure>}{meaningSaved && <span role="status" className={`${styles.savedNote} wb-ui-text`}>Meaning saved.</span>}

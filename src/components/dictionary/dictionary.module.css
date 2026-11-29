@@ -117,3 +117,8 @@
   border: 1px solid #000;
 }
 .aiMeaningAction .aiMeaningButton:disabled { opacity: 1; }
+
+.aiSense { display:grid;gap:var(--wb-space-1); }
+.aiSense + .aiSense { margin-block-start:var(--wb-space-3); }
+.aiSense small, .senseAudioNote { color:#55554e; font-size:var(--wb-size-meta); }
+.senseAudioNote { display:block; }
