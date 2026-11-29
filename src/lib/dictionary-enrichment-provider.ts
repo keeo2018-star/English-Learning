@@ -55,7 +55,7 @@ export async function generateEnrichment(input:EnrichmentInput,fetcher:typeof fe
     .map((part:{text?:string})=>part.text||'').join('');
   try {
     const notes = parseEnrichment(JSON.parse(raw||'null'),input);
-    if(!notes.usage && !notes.contexts.length)throw new EnrichmentUnavailable('response');
+    if(!notes.senses?.length && !notes.usage && !notes.contexts.length)throw new EnrichmentUnavailable('response');
     return notes;
   } catch (error) {
     if(error instanceof Error&&error.message==='AI returned no usable learning notes.')throw error;

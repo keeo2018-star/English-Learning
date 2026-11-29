@@ -90,6 +90,15 @@ test('Profile settings persist independently and ordering stays separate from pr
  await page.getByRole('button',{name:'Move French up',exact:true}).press('Enter');
  await expect(page.locator('.wb-language-row').first()).toContainText('French');
  await expect(page.locator('.wb-language-row').first().locator('.wb-language-mark')).toHaveCSS('background-color','rgb(181, 212, 244)');
+ const englishHandle=page.getByRole('button',{name:'Reorder English'});
+ const englishBox=(await englishHandle.boundingBox())!;
+ const firstBox=(await page.locator('.wb-language-row').first().boundingBox())!;
+ await page.mouse.move(englishBox.x+englishBox.width/2,englishBox.y+englishBox.height/2);
+ await page.mouse.down();
+ await page.mouse.move(englishBox.x+englishBox.width/2,firstBox.y+firstBox.height/2,{steps:4});
+ await page.mouse.up();
+ await expect(page.locator('.wb-language-row').first()).toContainText('English');
+ await expect(page.locator('.wb-language-row').last()).toContainText('Active');
  await page.getByRole('button',{name:'Done',exact:true}).click();
  expect(f.collections.find(c=>c.target_language==='en')!.proficiency_level).toBe('unspecified');
  await page.getByRole('button',{name:'Calendar language'}).click();

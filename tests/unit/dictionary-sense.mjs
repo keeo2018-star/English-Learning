@@ -16,12 +16,16 @@ test('Console, object and present never use spelling-only pronunciation for a se
 test('Multi-sense enrichment orders matching senses first, keeps alternatives and reads legacy entries', () => {
   const input={ word:'console',target:'en',explanation:'zh-CN',meaning:'安慰',partOfSpeech:'noun',level:'A1' };
   const base={ word:'console',target:'en',explanationLanguage:'zh-CN',usage:'可以使用反身代词。',aiMeaning:'安慰他人。' };
-  const parsed=parseEnrichment({...base,senses:[
+  const parsed=parseEnrichment({...base,usageExample:'The new console is fast.',
+    collocations:[{expression:'games console',explanation:'电子游戏设备。'}],senses:[
     {partOfSpeech:'noun',meaning:'游戏主机',context:'用于指运行电子游戏的硬件。'},
     {partOfSpeech:'verb',meaning:'安慰',context:'常用于他人经历悲伤或失落时。'},
     {partOfSpeech:'invented',meaning:'其他意义',context:'无效词性。'},
     {partOfSpeech:'verb',meaning:'安慰',context:'重复意义。'},
   ]},input);
   assert.deepEqual(parsed.senses.map(s=>[s.partOfSpeech,s.meaning]),[['verb','安慰'],['noun','游戏主机']]);
+  assert.equal(parsed.usage,'');
+  assert.deepEqual(parsed.collocations,[]);
+  assert.equal(parsed.usageExample,undefined);
   assert.equal(parseEnrichment(base,input).aiMeaning,'安慰他人。');
 });

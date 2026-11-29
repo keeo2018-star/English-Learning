@@ -73,11 +73,16 @@ export function parseEnrichment(raw:unknown,input:EnrichmentInput):DictionaryEnr
   }).slice(0,4);
   const chosen=senses.findIndex(sense=>senseEvidence(input.meaning||'',sense.meaning));
   if(chosen>0)senses.unshift(senses.splice(chosen,1)[0]);
-  const usageExample=plain(data.usageExample,280);
+  const example=plain(data.usageExample,280);
+  const usageExample=(input.target==='zh-CN'?/\p{Script=Han}/u:/\p{Script=Latin}/u).test(example)?example:'';
+  // The provider attaches these fields to its original first sense. If we
+  // move a different sense into that position, keep the verified meanings.
+  const primaryNotes=chosen>0?{comparisons:[],collocations:[],contexts:[],usage:''}:
+    {comparisons,collocations,contexts,usage,...(usageExample?{usageExample}:{})};
   const definition=explains(data.aiMeaning);
   const aiMeaning=definition.length<=180&&!/[\r\n]/.test(definition)&&
     !conflictingSense(input.meaning||'',definition)?definition:'';
 
   if(!senses.length&&!comparisons.length&&!collocations.length&&!contexts.length&&!usage)throw Error('AI returned no usable learning notes.');
-  return {word:input.word,target:input.target,explanationLanguage:input.explanation,...(aiMeaning?{aiMeaning}:{}),...(senses.length?{senses}:{}),...(usageExample?{usageExample}:{}),comparisons,collocations,contexts,usage};
+  return {word:input.word,target:input.target,explanationLanguage:input.explanation,...(aiMeaning?{aiMeaning}:{}),...(senses.length?{senses}:{}),...primaryNotes};
 }
