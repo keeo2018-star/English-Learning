@@ -35,7 +35,7 @@ test.describe('Smart Add', () => {
     await expect(page.getByText('Finding meaning…')).toBeVisible(); await word.press('Control+Enter');
     await expect(page.getByText('Added to Library')).toBeVisible();
     expect(writes).toHaveLength(1); expect(writes[0]).toMatchObject({ word: 'subt', meaning: '' });
-    await page.waitForTimeout(1700); await expect(page.getByLabel('Meaning', { exact: true })).toHaveValue(''); expect(writes).toHaveLength(1);
+    await page.waitForTimeout(1700); await expect(word).toHaveValue(''); await expect(page.getByLabel('Meaning', { exact: true })).toHaveCount(0); expect(writes).toHaveLength(1);
   });
   for (const manual of ['我的解释', '', '微妙的（我自己的理解）']) test(`manual input and deliberate clearing survive late lookup: ${manual || 'empty'}`, async ({ page }) => {
     await setup(page); let finish = () => {}; const gate = new Promise<void>(resolve => finish = resolve);

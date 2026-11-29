@@ -1195,7 +1195,6 @@ button[data-rating-lock=true]:disabled { opacity: 1; }
 .language-menu { width:max-content; min-width: min(180px,calc(100vw - 40px)); max-width:min(225px,calc(100vw - 40px)); }
 .learning-language[data-align="start"] .language-menu { inset-inline-start:0; inset-inline-end:auto; }
 .learning-language[data-align="start"] { max-width:100%; }
-.wb-calendar-tools .language-trigger { min-height:48px; }
 .calendar-grid .calendar-day[aria-current="date"] { outline:1px solid var(--wb-black); outline-offset:-2px; }
 
 .calendar-legend > strong { flex-basis:100%; font-weight:600; }
@@ -1248,7 +1247,6 @@ button[data-rating-lock=true]:disabled { opacity: 1; }
 .wb-review-utilities { min-height:var(--wb-touch); }
 .wb-language-list li, .wb-profile-settings { border:0; }
 .my-languages { margin-block:var(--wb-space-3) var(--wb-space-4); }
-.my-languages .wb-section-heading > button { padding:var(--wb-space-2) 0;min-height:var(--wb-touch);border:0; }
 .my-languages .wb-language-row { min-height:56px;padding-block:calc(var(--wb-space-3) / 2); }
 .my-languages[data-input-modality="pointer"] .wb-language-row:focus { outline:none;box-shadow:none; }
 .my-languages .wb-language-row:active { opacity:.75; }
@@ -1307,7 +1305,7 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 .wb-button[data-button-size="medium"] { --button-height: 38px; --button-padding: 14px; }
-.wb-button[data-button-size="small"] { --button-height: 30px; --button-padding: 10px; }
+.wb-button[data-button-size="small"] { --button-height: 32px; --button-padding: 12px; }
 .wb-button[data-button-size="icon"] { --button-height: 34px; --button-padding: 0px; }
 .wb-button[data-button-variant="secondary"],
 .wb-button[data-button-variant="toggle"] { background: transparent; color: inherit; border-color: currentColor; }
@@ -1401,8 +1399,9 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 .wb-language-settings .wb-settings-action { justify-self: start; }
 .wb-language-settings .wb-remove-language { color: var(--wb-black); }
 
+.wb-button[data-button-variant="ai"] { inline-size:min(12rem,100%); }
 .wb-button[data-button-variant="ai"] > .wb-button-surface {
-  min-inline-size: min(11rem,100%);
+  inline-size:100%;
   background: var(--noted-lime);
   color: #000;
   border: 1px solid #000;
@@ -1410,6 +1409,7 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 .wb-picker-value { display:flex; align-items:center; justify-content:space-between; gap:var(--wb-space-2); min-width:0; }
 .learning-language .language-trigger[data-compact] {
   min-height: var(--wb-touch);
+  min-width: var(--wb-touch);
   padding: 0;
   background: transparent;
   border: 0;
@@ -1426,3 +1426,33 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 }
 :is(.language-trigger,.language-menu)[data-input-modality="pointer"]:focus,
 .language-menu[data-input-modality="pointer"] button:focus { outline: none; box-shadow: none; }
+
+.wb-section-heading > .wb-button { flex-shrink:0; }
+.wb-button[data-button-size="small"] > .wb-button-surface { line-height:1.2; }
+.wb-button[data-button-variant="secondary"][data-button-surface] > .wb-button-surface {
+  border: 1px solid currentColor;
+}
+.wb-language-settings .language-trigger[data-compact] > .wb-picker-value { width:100%; }
+.wb-calendar-tools { gap:0 var(--wb-space-2); }
+.wb-calendar-tools .wb-segments {
+  flex-wrap:nowrap;
+  gap:0;
+  padding:0 3px;
+  border-block:3px solid transparent;
+  background-clip:padding-box;
+}
+.wb-calendar-tools .wb-segments .wb-button[data-button-surface] {
+  min-block-size:38px;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+.wb-calendar-tools .wb-segments .wb-button > .wb-button-surface {
+  padding-inline:var(--wb-space-2);
+  background:transparent;
+}
+.wb-calendar-tools .wb-segments .wb-button[aria-pressed="true"] > .wb-button-surface {
+  background:var(--wb-black);
+}
+.wb-calendar-tools .wb-segments .wb-button[aria-pressed="true"] { color:var(--wb-white); }
+.learning-calendar-content .calendar-month > button[data-button-surface] { padding:0; }

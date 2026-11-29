@@ -230,6 +230,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
           const data: MeaningSuggestion = await response.json();
           if (!valid() || manualRevision.current !== edits || (manual.current && !explicit)) return;
           if (response.ok && typeof data.meaning === 'string' && data.meaning) {
+            if (explicit && meaningInput.current?.value.trim()) {
+              setStatus('Meaning kept. Edit it or choose another translation to change the sense.');
+              return;
+            }
             if (knownMeanings.size >= 50) knownMeanings.delete(knownMeanings.keys().next().value!);
             knownMeanings.set(query.toLowerCase(), data.meaning);
             manual.current = false;
@@ -252,7 +256,6 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   },[word,target,explanation,legacy,chinese,composing,validTitle,selectedCandidate]);
   async function suggestMeaning(){
     if(formIsComposing(input.current?.form)||!validTitle(word)||resolving)return;
-    if(meaning.trim()){setStatus('Meaning kept. Edit it or choose another translation to change the sense.');return;}
     if(legacy&&!chinese){
       explicitLookup.current=word;immediate.current=true;setRevision(value=>value+1);return;
     }
@@ -265,6 +268,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       if(generation!==queryVersion.current||edits!==manualRevision.current||current.current!==expression||submitted.current)return;
       const suggested=response.ok?data.items?.[0]?.meaning:null;
       if(typeof suggested!=='string'||!suggested.trim())throw Error('Meaning unavailable');
+      if(meaningInput.current?.value.trim()){
+        setStatus('Meaning kept. Edit it or choose another translation to change the sense.');
+        return;
+      }
       setMeaning(suggested);setSuggestedExample('');setStatus('Suggested meaning');
       if(selectedId)setCandidateEdits(previous=>({...previous,[selectedId]:suggested}));
       manual.current=true;
@@ -399,7 +406,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       {duplicate&&<div role="status" className={styles.duplicate}><strong>Already in your Library</strong><Link className="wb-control wb-control-outline" href={'/library?q='+encodeURIComponent(existing?.word||word.trim())}>View existing item</Link></div>}
     </div>
     <div className={styles.meaningField}>
-      {selectedCandidate?.partOfSpeech&&<small className={styles.meaningStatus}>{selectedCandidate.partOfSpeech}</small>}
+      {selectedCandidate?.partOfSpeech&&meaning===selectedCandidate.meaning&&<small className={styles.meaningStatus}>{selectedCandidate.partOfSpeech}</small>}
 
       <ImeTextarea lang={explanation==='en'?'en':'zh-Hans'} autoCapitalize="none" autoCorrect="off" spellCheck={false} ref={meaningInput} className={styles.meaning} id={`${id}-meaning`} rows={1} aria-label="Meaning" name="meaning" value={meaning} onImeStateChange={active=>{if(active){manual.current=true;manualRevision.current++;setStatus('');}}} onValueChange={value => { manual.current = true; manualRevision.current++; setAttemptId('');setFailed(false);setSaveError('');setMeaning(value); if(selectedId)setCandidateEdits(edits=>({...edits,[selectedId]:value})); setSuggestedExample(''); setStatus(''); }} placeholder={explanation==='en'?'Meaning in your own words…':'中文解释或你的理解'} maxLength={2000} readOnly={busy} />
 
@@ -419,6 +426,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
         onSelect={value=>{
           if(formIsComposing(input.current?.form))return;
           if(voice&&itemType({word,item_type:value==='auto'?null:value as 'word'|'expression'})==='word'){setPendingType(value);return;}
+          if(meaning.trim())manual.current=true;
           version.current++;setAttemptId('');setType(value);
         }}/>
       <Button variant="ghost" size="small" compactSurface disabled={busy||resolving||!validTitle(word)}

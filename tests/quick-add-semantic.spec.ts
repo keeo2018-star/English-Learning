@@ -16,16 +16,17 @@ for(const width of [320,375,390,430,768,1440])test(`compact Quick Add at ${width
  await expect(english).toBeVisible();await page.screenshot({path:`/tmp/noted-quick-${before?'before':'after'}-${width}.png`,fullPage:true});
  if(before)return;
  const bounds=await english.boundingBox();expect(bounds!.height).toBeLessThan(90);
- await expect(meaning).toHaveCSS('background-color','rgba(0, 0, 0, 0)');await expect(meaning).not.toBeVisible();
+ await expect(meaning).toHaveCount(0);
  await expect(page.getByText('Your meaning stays editable.')).toHaveCount(0);
  await english.fill('I wouldn’t put it that way, even if you asked me directly.');await meaning.fill('这不是我会采用的说法。'.repeat(16));
+ await expect(meaning).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  expect((await meaning.boundingBox())!.height).toBeLessThanOrEqual(202);await expect(meaning).toHaveValue('这不是我会采用的说法。'.repeat(16));
- await expect(page.getByLabel('Content type')).toHaveValue('auto');await expect(page.getByLabel('Content type').locator('option:checked')).toHaveText('Expression · Auto');
+ await expect(page.locator('input[name="item_type"]')).toHaveValue('auto');await expect(page.getByRole('button',{name:'Content type',exact:true})).toHaveText('Expression · Auto');
  await selectContentType(page, 'word');await expectContentType(page, 'word');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('complete expression recommendations exclude component-word senses and append without replacing saved controls',async({page})=>{
- await page.setViewportSize({width:390,height:844});const state=await setup(page);await page.goto('/library');await page.getByRole('button',{name:'Dictionary for take stock of'}).click();const region=page.getByRole('region',{name:'Related Words'});await region.scrollIntoViewIfNeeded();
+ await page.setViewportSize({width:390,height:844});const state=await setup(page);await page.goto('/library');await page.getByRole('button',{name:'Dictionary for take stock of'}).click();await page.getByText('Related words',{exact:true}).click();const region=page.getByRole('region',{name:'Related Words'});
  if(before){await expect(region.getByRole('button',{name:'Save securities',exact:true})).toBeVisible();await page.screenshot({path:'/tmp/noted-related-semantic-before.png',fullPage:true});return;}
  await expect(region.getByRole('button',{name:'Save assess',exact:true})).toBeVisible();
  for(const word of ['securities','ammunition','ratings','sec','stocks'])await expect(region.getByRole('button',{name:`Save ${word}`,exact:true})).toHaveCount(0);
@@ -61,12 +62,12 @@ test('optional suggestion pending/failure never delays saving a manual meaning',
 test('dictionary outages stop bounded validation without blocking the existing Reference',async({page})=>{
  test.skip(before);await setup(page);let calls=0;
  await page.route('**/api/dictionary?*',route=>{if(new URL(route.request().url()).searchParams.get('word')==='take stock of')return route.fallback();calls++;return route.fulfill({status:503,json:{message:'Unavailable'}})});
- await page.goto('/library');await page.getByRole('button',{name:'Dictionary for take stock of'}).click();const region=page.getByRole('region',{name:'Related Words'});await region.scrollIntoViewIfNeeded();await expect(region).toHaveCount(0);expect(calls).toBeLessThanOrEqual(3);
+ await page.goto('/library');await page.getByRole('button',{name:'Dictionary for take stock of'}).click();await page.getByText('Related words',{exact:true}).click();const region=page.getByRole('region',{name:'Related Words'});await expect(region).toHaveCount(0);expect(calls).toBeLessThanOrEqual(3);
  await expect(page.getByRole('dialog').getByRole('button',{name:'Close',exact:true})).toBeEnabled();
 });
 
 test('an empty personal meaning uses the dictionary sense for recommendations without filling My meaning',async({page})=>{
  test.skip(before);await setup(page);await page.route('**/rest/v1/words?*',route=>route.fulfill({json:[{...sampleWord,word:'take stock of',meaning:''}]}));
- await page.goto('/library');await page.getByRole('button',{name:'Dictionary for take stock of'}).click();const region=page.getByRole('region',{name:'Related Words'});await region.scrollIntoViewIfNeeded();await expect(region.getByRole('button',{name:'Save assess',exact:true})).toBeVisible();await expect(region.getByRole('button',{name:'Save securities',exact:true})).toHaveCount(0);
+ await page.goto('/library');await page.getByRole('button',{name:'Dictionary for take stock of'}).click();await page.getByText('Related words',{exact:true}).click();const region=page.getByRole('region',{name:'Related Words'});await expect(region.getByRole('button',{name:'Save assess',exact:true})).toBeVisible();await expect(region.getByRole('button',{name:'Save securities',exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Edit my meaning',exact:true}).click();await expect(page.getByLabel('My meaning',{exact:true})).toHaveValue('');
 });
