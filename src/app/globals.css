@@ -1400,3 +1400,29 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 .wb-language-settings .wb-switch-row { gap: var(--wb-space-2); }
 .wb-language-settings .wb-settings-action { justify-self: start; }
 .wb-language-settings .wb-remove-language { color: var(--wb-black); }
+
+.wb-button[data-button-variant="ai"] > .wb-button-surface {
+  min-inline-size: min(11rem,100%);
+  background: var(--noted-lime);
+  color: #000;
+  border: 1px solid #000;
+}
+.wb-picker-value { display:flex; align-items:center; justify-content:space-between; gap:var(--wb-space-2); min-width:0; }
+.learning-language .language-trigger[data-compact] {
+  min-height: var(--wb-touch);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--wb-radius-small);
+  line-height: 1.2;
+  font-size: var(--wb-size-small);
+}
+.language-trigger[data-compact] > .wb-picker-value {
+  min-height:38px;
+  padding: 4px 10px;
+  background: var(--wb-offwhite);
+  border: 1px solid var(--wb-black);
+  border-radius: inherit;
+}
+:is(.language-trigger,.language-menu)[data-input-modality="pointer"]:focus,
+.language-menu[data-input-modality="pointer"] button:focus { outline: none; box-shadow: none; }

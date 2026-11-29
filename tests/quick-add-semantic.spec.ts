@@ -1,3 +1,4 @@
+import { selectContentType, expectContentType } from './helpers/content-type';
 import {test,expect,type Page} from '@playwright/test';
 import {mockCloud,cloudUrl,sampleWord} from './helpers/cloud';
 const before=process.env.NOTED_CAPTURE_BEFORE==='1';
@@ -20,7 +21,7 @@ for(const width of [320,375,390,430,768,1440])test(`compact Quick Add at ${width
  await english.fill('I wouldn’t put it that way, even if you asked me directly.');await meaning.fill('这不是我会采用的说法。'.repeat(16));
  expect((await meaning.boundingBox())!.height).toBeLessThanOrEqual(202);await expect(meaning).toHaveValue('这不是我会采用的说法。'.repeat(16));
  await expect(page.getByLabel('Content type')).toHaveValue('auto');await expect(page.getByLabel('Content type').locator('option:checked')).toHaveText('Expression · Auto');
- await page.getByLabel('Content type').selectOption('word');await expect(page.getByLabel('Content type')).toHaveValue('word');
+ await selectContentType(page, 'word');await expectContentType(page, 'word');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('complete expression recommendations exclude component-word senses and append without replacing saved controls',async({page})=>{

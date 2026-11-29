@@ -7,7 +7,10 @@ import {Sheet} from '@/components/ui/sheet';
 import {DictionaryButton} from './dictionary-sheet';
 import {PhotoInput} from './photo-input';
 import {SpeechInput} from './speech-input';
-import {Select} from '@/components/ui/select';
+import {LanguagePicker} from '@/components/ui/language-picker';
+import {Button} from '@/components/ui/button';
+import {PronunciationControl} from './pronunciation-control';
+import {pronunciationSense} from '@/lib/dictionary-sense';
 import {inputLanguage,isOriginalEnglish,learningLanguages,targetText,type LearningCollection,type TargetLanguage} from '@/lib/collections';
 import {aiStatus,requestTranslation,TranslationRequestError} from '@/lib/ai-client';
 import type {TranslationCandidate} from '@/lib/translation-candidates';
@@ -249,6 +252,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   },[word,target,explanation,legacy,chinese,composing,validTitle,selectedCandidate]);
   async function suggestMeaning(){
     if(formIsComposing(input.current?.form)||!validTitle(word)||resolving)return;
+    if(meaning.trim()){setStatus('Meaning kept. Edit it or choose another translation to change the sense.');return;}
     if(legacy&&!chinese){
       explicitLookup.current=word;immediate.current=true;setRevision(value=>value+1);return;
     }
@@ -347,13 +351,15 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       <small>{aiAvailable?'Context helps Gemini interpret your meaning.':'Context is kept in this draft. Basic lookup is available without AI.'}</small>
     </div>}
     {query.trim()&&(aiAvailable||ambiguous||resolveError||candidates.length>0)&&<div className={styles.resolveActions}>
-      {aiAvailable&&<button type="button" className="text-button" disabled={busy||resolving} onClick={()=>void resolveQuery(true)}>{selectedCandidate?'Regenerate with AI':'Translate with AI'}</button>}
+      {aiAvailable&&<Button variant="ai" size="small" compactSurface disabled={busy||resolving} onClick={()=>void resolveQuery(true)}>{selectedCandidate?'Regenerate with AI':'Translate with AI'}</Button>}
       {(ambiguous||resolveError||candidates.length>0)&&<details className={styles.sourceChoice}>
         <summary>Input language · {learningLanguages[inputLanguage(query,target,source)].label}</summary>
-        <Select aria-label="Input language" value={source} disabled={busy} onChange={event=>{
-          const next=event.target.value as TargetLanguage|'auto';invalidateQuery();setSource(next);clearCandidates();setSuggestedExample('');
-          if(!manual.current)changeWord(inputLanguage(query,target,next)===target?query:'');
-        }}><option value="auto">Detect automatically</option>{Object.entries(learningLanguages).map(([code,lang])=><option key={code} value={code}>{lang.label}</option>)}</Select>
+        <LanguagePicker plain compact align="start" label="Input language" value={source} disabled={busy}
+          options={[{id:'auto',label:'Detect automatically'},...Object.entries(learningLanguages).map(([id,lang])=>({id,label:lang.label}))]}
+          onSelect={value=>{
+            const next=value as TargetLanguage|'auto';invalidateQuery();setSource(next);clearCandidates();setSuggestedExample('');
+            if(!manual.current)changeWord(inputLanguage(query,target,next)===target?query:'');
+          }}/>
       </details>}
     </div>}
     {resolveError&&<button type="button" className="text-button" onClick={()=>void resolveQuery(resolveWithAi.current)}>Retry lookup</button>}
@@ -375,6 +381,8 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     <input type="hidden" name="word" value={word}/>
     {(word||editingExpression)&&<div className={styles.titleRow}>
       {word&&!overItem&&<VocabularyTitle text={word} fit/>}
+      {word&&!overItem&&!editingExpression&&!(target==='en'&&pronunciationSense(word))&&
+        <PronunciationControl text={word} language={target} accent={collection?.preferences.accent==='US'?'US':'UK'} compact showErrors/>}
       <IconButton icon="pencil" label="Edit vocabulary" className={styles.editExpression} aria-expanded={editingExpression}
         onClick={()=>setEditingExpression(!editingExpression)} disabled={busy||resolving}/>
     </div>}
@@ -391,6 +399,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       {duplicate&&<div role="status" className={styles.duplicate}><strong>Already in your Library</strong><Link className="wb-control wb-control-outline" href={'/library?q='+encodeURIComponent(existing?.word||word.trim())}>View existing item</Link></div>}
     </div>
     <div className={styles.meaningField}>
+      {selectedCandidate?.partOfSpeech&&<small className={styles.meaningStatus}>{selectedCandidate.partOfSpeech}</small>}
 
       <ImeTextarea lang={explanation==='en'?'en':'zh-Hans'} autoCapitalize="none" autoCorrect="off" spellCheck={false} ref={meaningInput} className={styles.meaning} id={`${id}-meaning`} rows={1} aria-label="Meaning" name="meaning" value={meaning} onImeStateChange={active=>{if(active){manual.current=true;manualRevision.current++;setStatus('');}}} onValueChange={value => { manual.current = true; manualRevision.current++; setAttemptId('');setFailed(false);setSaveError('');setMeaning(value); if(selectedId)setCandidateEdits(edits=>({...edits,[selectedId]:value})); setSuggestedExample(''); setStatus(''); }} placeholder={explanation==='en'?'Meaning in your own words…':'中文解释或你的理解'} maxLength={2000} readOnly={busy} />
 
@@ -401,8 +410,20 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
         <HighlightWord text={suggestedExample} target={word} surface={selectedCandidate?.highlight} language={target}/>}
       {selectedCandidate?.exampleTranslation&&<small>{selectedCandidate.exampleTranslation}</small>}
       {exampleSource==='ai'&&<small>AI-generated example</small>}</blockquote>}
-    <div className={styles.previewSettings}>{word.trim()&&!overItem&&<DictionaryButton word={word} meaning={meaning} collection={collection} example={suggestedExample}/>}<div className={styles.typeControl}><Select id={`${id}-type`} aria-label="Content type" name="item_type" value={type} onChange={event => { const value=event.target.value;if(formIsComposing(input.current?.form))return;if(voice&&itemType({word,item_type:value==='auto'?null:value as 'word'|'expression'})==='word'){setPendingType(value);return;}version.current++;setAttemptId('');setType(value); }} disabled={busy||voiceBusy}><option value="auto">{expression?"Expression":"Word"}</option><option value="word">Word</option><option value="expression">Expression</option></Select></div><button type="button" className="text-button" disabled={busy||resolving||!validTitle(word)}
-      onClick={()=>void suggestMeaning()}>Suggest meaning</button></div>
+    <div className={styles.previewSettings}>
+      {word.trim()&&!overItem&&<DictionaryButton word={word} meaning={meaning} collection={collection} example={suggestedExample}/>}
+      <input type="hidden" name="item_type" value={type}/>
+      <LanguagePicker plain compact align="start" label="Content type" value={type} disabled={busy||voiceBusy}
+        displayValue={type==='auto'?(expression?'Expression · Auto':'Word · Auto'):undefined}
+        options={[{id:'auto',label:'Automatic'},{id:'word',label:'Word'},{id:'expression',label:'Expression'}]}
+        onSelect={value=>{
+          if(formIsComposing(input.current?.form))return;
+          if(voice&&itemType({word,item_type:value==='auto'?null:value as 'word'|'expression'})==='word'){setPendingType(value);return;}
+          version.current++;setAttemptId('');setType(value);
+        }}/>
+      <Button variant="ghost" size="small" compactSurface disabled={busy||resolving||!validTitle(word)}
+        onClick={()=>void suggestMeaning()}>Suggest meaning</Button>
+    </div>
 
     {selectedCandidate&&aiAvailable&&(!suggestedExample||!selectedCandidate.exampleTranslation)&&
       <button type="button" className="text-button" disabled={resolving||busy} onClick={()=>void resolveQuery(true)}>

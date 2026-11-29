@@ -49,7 +49,7 @@ export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNote
   const checking=!status;
   const unavailable=status?.available===false;
   return <div className={styles.aiMeaningAction}>
-    <Button className={styles.aiMeaningButton} variant="ghost" size="small" compactSurface
+    <Button className={styles.aiMeaningButton} variant="ai" size="small" compactSurface
       aria-label={unavailable?"Check again":error?"Retry AI meaning":notes?"Expand AI meaning":"AI meaning"} disabled={checking||busy} aria-busy={checking||busy}
       onClick={unavailable?checkAgain:()=>void generate()}>
       {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}
