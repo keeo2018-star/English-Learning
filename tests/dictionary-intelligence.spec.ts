@@ -29,7 +29,7 @@ for (const width of [320, 390, 1440]) {
       json: {version:1,multilingual_enabled:true,learning_ready:true,collections:[collection]},
     }));
     await page.route('**/api/dictionary?*', route => {
-      const word = new URL(route.request().url()).searchParams.get('q');
+      const word = new URL(route.request().url()).searchParams.get('word');
       const fixture = cases.find(entry => entry[0] === word)!;
       return route.fulfill({json: {word, phonetics:[], english:[], examples:[], synonyms:[],
         chinese: [fixture[3] ? `n. ${fixture[3]}` : '', `${fixture[2] === 'verb' ? 'v.' : 'adj.'} ${fixture[1]}`],
