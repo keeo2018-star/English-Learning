@@ -41,7 +41,7 @@ for (const width of [320, 390, 1440]) {
       const input=route.request().postDataJSON();
       if (input.mode!=='enrichment-cache') generation++;
       const [word, meaning, pos, other, otherPos] = cases.find(entry => entry[0] === input.q)!;
-      const senses = [{partOfSpeech:pos,meaning,context:`词义指南：${meaning}用于此处的语境。`}];
+      const senses: {partOfSpeech:string;meaning:string;context:string}[] = [{partOfSpeech:pos,meaning,context:`词义指南：${meaning}用于此处的语境。`}];
       if (other) senses.push({partOfSpeech:otherPos,meaning:other,context:`词义指南：${other}出现在另一种语境中。`});
       return route.fulfill({json:{available:true,result:{
         word,target:'en',explanationLanguage:'zh-CN',senses,comparisons:[],collocations:[],contexts:[],usage:'注意搭配。',
