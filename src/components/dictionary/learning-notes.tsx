@@ -9,7 +9,7 @@ import {HighlightWord} from './highlight-word';
 import styles from './dictionary.module.css';
 
 export function useLearningNotes(input:EnrichmentInput|null) {
-  const [status,setStatus]=useState<AiStatus|null>(null);
+  const [status,setStatus]=useState<{input:EnrichmentInput;check:number;value:AiStatus}|null>(null);
   const [check,setCheck]=useState(0);
   const [cached,setCached]=useState<{input:EnrichmentInput;notes:DictionaryEnrichment}|null>(null);
   const [failure,setFailure]=useState<{input:EnrichmentInput;message:string}|null>(null);
@@ -18,7 +18,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
   useEffect(()=>{
     if(!input)return;
     const controller=new AbortController();
-    void aiStatus().then(value=>{if(!controller.signal.aborted)setStatus(value);});
+    void aiStatus().then(value=>{if(!controller.signal.aborted)setStatus({input,check,value});});
     void cachedEnrichment(input,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]))
       .then(notes=>{if(notes&&!controller.signal.aborted)setCached({input,notes});}).catch(()=>{});
     return()=>{controller.abort();active.current?.abort();active.current=null;};
@@ -38,7 +38,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
     }
   }
   return {
-    status, notes:input&&cached?.input===input?cached.notes:null,
+    status:status?.input===input&&status.check===check?status.value:null, notes:input&&cached?.input===input?cached.notes:null,
     error:failure?.input===input?failure.message:'', busy:working===input&&!!input,
     generate, checkAgain:()=>setCheck(value=>value+1),
   };
@@ -46,13 +46,14 @@ export function useLearningNotes(input:EnrichmentInput|null) {
 
 export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNotes>}) {
   const {status,notes,error,busy,generate,checkAgain}=state;
-  if(!status||notes)return null;
-  if(!status.available)return <p className="wb-supporting" role="status">
-    AI meaning is unavailable. <button type="button" className="text-button" onClick={checkAgain}>Check again</button>
-  </p>;
+  if(notes)return null;
+  const checking=!status;
+  const unavailable=status?.available===false;
   return <div className={styles.aiMeaningAction}>
-    <Button variant="ghost" size="small" compactSurface disabled={busy} aria-busy={busy} onClick={()=>void generate()}>
-      {busy?'Generating AI meaning…':error?'Retry AI meaning':'AI meaning'}
+    <Button className={styles.aiMeaningButton} variant="ghost" size="small" compactSurface
+      aria-label={unavailable?"Check again":error?"Retry AI meaning":"AI meaning"} disabled={checking||busy} aria-busy={checking||busy}
+      onClick={unavailable?checkAgain:()=>void generate()}>
+      {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':'AI meaning'}
     </Button>
     <small>Sends this entry, its meaning and learning settings to Gemini.</small>
     {error&&<p role="status">{error}</p>}

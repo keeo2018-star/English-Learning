@@ -69,9 +69,9 @@ for(const language of ['French','Spanish'])test(`${language} grammar stays inlin
 
 test('accordion keeps expanded content mounted and preserves reading scroll after reopening',async({page})=>{
  test.skip(before);await page.setViewportSize({width:390,height:700});const state=await fixture(page);const sheet=await open(page);await summary(sheet,'More examples').click();const details=summary(sheet,'More examples').locator('..');const text=details.getByText(other,{exact:true});await expect(text).toBeVisible();await text.evaluate(el=>el.setAttribute('data-same-node','yes'));await summary(sheet,'More examples').click();await summary(sheet,'More examples').click();await expect(text).toHaveAttribute('data-same-node','yes');
- const status=sheet.getByRole('status').filter({hasText:'AI meaning is unavailable.'});await expect(status).toBeVisible();expect((await status.boundingBox())!.height).toBeLessThan(100);
+ const status=sheet.getByRole('button',{name:'Check again'});await expect(status).toContainText('AI unavailable');expect((await status.boundingBox())!.height).toBeLessThan(100);
  await expect(summary(sheet,'Learning notes')).toHaveCount(0);expect(state.aiReads()).toBe(1);
- await status.getByRole('button',{name:'Check again'}).click();await expect.poll(state.aiReads).toBe(2);
+ await sheet.getByRole('button',{name:'Check again'}).click();await expect.poll(state.aiReads).toBe(2);
 });
 
 for(const width of [320,390,430])for(const fontSize of [16,20])test(`Discover keeps vocabulary primary and options usable ${width}px at ${fontSize}px`,async({page})=>{

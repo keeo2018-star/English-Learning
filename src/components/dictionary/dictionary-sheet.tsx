@@ -137,12 +137,12 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
  {searchOnly?<BilingualSearch onSave={onRelatedSave} savedWords={savedWords}/>:<div className={styles.content}>
  {trail.length>0&&<button type="button" className="text-button" onClick={back}>Back to {trail.length>1?trail[trail.length-2].word:rootWord}</button>}
  <h2 className={`${styles.hero} wb-learning-content`}>{word}</h2>
- {<DictionaryPronunciation word={word} language={collection?.target_language} phonetics={result?.phonetics??[]} partOfSpeech={result?.english[0]?.partOfSpeech} activeStyle/>}
  {learningNotes.notes?.aiMeaning&&<section aria-label="AI meaning" className={styles.aiMeaning}>
    <h3>AI meaning</h3>
    <p className="wb-learning-content" lang={explanation}>{learningNotes.notes.aiMeaning}</p>
  </section>}
- {notesInput&&<AiMeaningAction state={learningNotes}/>}
+ <AiMeaningAction state={learningNotes}/>
+ {<DictionaryPronunciation word={word} language={collection?.target_language} phonetics={result?.phonetics??[]} partOfSpeech={result?.english[0]?.partOfSpeech} activeStyle/>}
  {!trail.length&&(onSaveMeaning||meaning)&&<aside className={styles.personal}>
  <div className={styles.personalHeader}><h3 className="wb-ui-text">{onSaveMeaning?"My meaning":"Meaning"}</h3>{onSaveMeaning && !editingMeaning && <IconButton ref={editButton} icon="pencil" label="Edit my meaning" onClick={beginEditing}/>}</div>
  <p className="wb-learning-content">{primaryMeaning(meaning)}</p>{primaryMeaning(meaning)!==meaning&&<Disclosure label="Full saved meaning"><p className="wb-learning-content">{meaning}</p></Disclosure>}{meaningSaved && <span role="status" className={`${styles.savedNote} wb-ui-text`}>Meaning saved.</span>}
