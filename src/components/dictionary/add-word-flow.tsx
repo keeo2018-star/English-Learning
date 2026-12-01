@@ -76,10 +76,11 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   const [status, setStatus] = useState(''), [revision, setRevision] = useState(0), [composing, setComposing] = useState(false);
   const manual = useRef(initialDraft?.manual||false), focused = useRef(false), submitted = useRef(false), immediate = useRef(false), dismissed = useRef('');
   const explicitLookup = useRef<string | null>(null), manualRevision = useRef(0);
-  const touch = useRef<{ id: number; x: number; y: number; word: string } | null>(null), ignoreClick = useRef(false);
+  const optionGesture = useRef<{id:number;x:number;y:number;word:string;released:boolean;valid:boolean}|null>(null);
+  const selectingOption=useRef(false),suggestionList=useRef<HTMLDivElement>(null);
   const current = useRef(initialDraft?.word||''), version = useRef(0), meaningInput = useRef<HTMLTextAreaElement>(null);
   const cancel = useRef<() => void>(() => {}), input = useRef<HTMLTextAreaElement>(null), id = useId();
-  const {scale,mirror,probe,placement,reset:resetSizing}=useAdaptiveEditor(input,query,composing||busy);
+  const {scale,mirror,probe,placement,refresh:refreshEditor,reset:resetSizing}=useAdaptiveEditor(input,query,composing||busy,selectingOption);
   const index=useMemo(()=>new Map(library.map(item=>[captureKey(item.word),item])),[library]);
   const match=word.trim()?index.get(captureKey(word)):undefined,existing=match?.id===attemptId?undefined:match,duplicate=!!existing||remoteDuplicate;
   const learningDetails = selectedCandidate || translationContext.trim() || query.trim() !== word.trim() && word.trim()
@@ -104,6 +105,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   useEffect(()=>{let active=true;const generation=queryVersion;void aiStatus().then(value=>{if(active)setAiAvailable(value.available)});return()=>{active=false;queryAbort.current?.abort();generation.current++;};},[]);
   function invalidateQuery(){queryVersion.current++;queryAbort.current?.abort();setResolving(false);setResolveError('');}
   function changeQuery(next:string){
+    optionGesture.current=null;selectingOption.current=false;
     invalidateQuery();setQuery(next);setSource('auto');setInputError('');clearCandidates();setSuggestedExample('');
     changeWord(inputLanguage(next,target)!==target?'':next);
   }
@@ -206,17 +208,44 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     setAttemptId('');setSelected({start:0,end:0});setSaveError('');setFailed(false);setRemoteDuplicate(false);
     setStatus(''); setWord(next); setItems([]); setOpen(false); setActive(-1); dismissed.current = '';
   }
-  function choose(item: Suggestion) { if(formIsComposing(input.current?.form))return; setPasted(false);setExtracting(false);immediate.current = true; changeQuery(item.word); dismissed.current = item.word; setRevision(value => value + 1); input.current?.focus(); }
-  function beginOption(event: React.PointerEvent, item: Suggestion) {
-    event.preventDefault(); ignoreClick.current = false;
-    touch.current = event.pointerType === 'touch' || event.pointerType === 'pen' ? { id: event.pointerId, x: event.clientX, y: event.clientY, word: item.word } : null;
+  function choose(item: Suggestion) { if(formIsComposing(input.current?.form))return; setPasted(false);setExtracting(false);immediate.current = true; changeQuery(item.word); dismissed.current = item.word; setRevision(value => value + 1); input.current?.focus({preventScroll:true}); }
+  const cancelOption=useCallback(()=>{
+    optionGesture.current=null;selectingOption.current=false;refreshEditor();
+    if(!focused.current)setOpen(false);
+  },[refreshEditor]);
+  function beginOption(event: React.PointerEvent<HTMLButtonElement>, item: Suggestion) {
+    // Keep the input/keyboard and the option alive until its final click. Never
+    // select on pointerup: iOS can still deliver a compatibility click afterwards.
+    if(event.pointerType==='mouse')event.preventDefault();
+    event.stopPropagation();
+    if(event.button!==0||formIsComposing(input.current?.form))return;
+    optionGesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,word:item.word,released:false,valid:true};
+    selectingOption.current=true;
+    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{/* Synthetic or unsupported pointer capture. */}
   }
-  function finishOption(event: React.PointerEvent, item: Suggestion) {
-    const start = touch.current; touch.current = null;
-    if (start && start.id === event.pointerId && start.word === item.word && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 12) {
-      event.preventDefault(); ignoreClick.current = true; choose(item);
-    }
+  function finishOption(event: React.PointerEvent<HTMLButtonElement>) {
+    const start=optionGesture.current;if(!start||start.id!==event.pointerId)return;
+    event.stopPropagation();
+    const bounds=event.currentTarget.getBoundingClientRect();
+    start.released=true;start.valid=start.valid&&event.clientX>=bounds.left&&event.clientX<=bounds.right&&event.clientY>=bounds.top&&event.clientY<=bounds.bottom;
   }
+  function clickOption(event: React.MouseEvent<HTMLButtonElement>,item:Suggestion) {
+    event.preventDefault();event.stopPropagation();
+    const start=optionGesture.current;
+    const valid=start?start.released&&start.valid&&start.word===item.word:event.detail===0;
+    optionGesture.current=null;selectingOption.current=false;refreshEditor();
+    if(valid)choose(item);else if(!focused.current)setOpen(false);
+  }
+  useEffect(()=>{
+    if(!open)return;
+    const outside=(event:PointerEvent)=>{
+      const node=event.target as Node;
+      if(!suggestionList.current?.contains(node)&&node!==input.current){cancelOption();setOpen(false);}
+    };
+    const interrupted=()=>{if(document.hidden){cancelOption();setOpen(false);}};
+    document.addEventListener('pointerdown',outside,true);document.addEventListener('visibilitychange',interrupted);
+    return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('visibilitychange',interrupted);};
+  },[open,cancelOption]);
   useEffect(() => {
     const abort = new AbortController();
     const query = word.trim().replace(/\s+/g, ' '), generation = ++version.current;
@@ -235,7 +264,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
             if (cache.size >= 50) cache.delete(cache.keys().next().value!);
             cache.set(query.toLowerCase(), values!);
           }
-          if (valid()) { setItems(values!.map(item => ({ ...item, meaning: knownMeanings.get(item.word.toLowerCase()) }))); setActive(-1); setOpen(focused.current && dismissed.current !== word && !!values?.length); }
+          if (valid()&&!selectingOption.current) { setItems(values!.map(item => ({ ...item, meaning: knownMeanings.get(item.word.toLowerCase()) }))); setActive(-1); setOpen(focused.current && dismissed.current !== word && !!values?.length); }
         } catch { /* Optional suggestions must never prevent saving. */ }
       }, 250);
       if (!manual.current || explicit) meaningTimer = setTimeout(async () => {
@@ -316,7 +345,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   }
   function keyDown(event:React.KeyboardEvent<HTMLTextAreaElement>){
           if(composing||event.nativeEvent.isComposing||event.keyCode===229||event.timeStamp-compositionEnded.current<80)return;
-          if(event.key==='Escape'){event.preventDefault();dismissed.current=word;setOpen(false);setActive(-1);}
+          if(event.key==='Escape'){event.preventDefault();cancelOption();dismissed.current=word;setOpen(false);setActive(-1);}
           else if((event.key==='ArrowDown'||event.key==='ArrowUp')&&items.length&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey){event.preventDefault();setOpen(true);setActive(index=>event.key==='ArrowDown'?(index+1)%items.length:(index<=0?items.length-1:index-1));}
           else if(event.key==='Enter'&&open&&active>=0&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey){event.preventDefault();choose(items[active]);}
           else if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();if(!word.trim())void resolveQuery();else event.currentTarget.form?.requestSubmit();}
@@ -328,10 +357,10 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     <div className={styles.queryArea}><div className={styles.field}>
       <ImeTextarea ref={input} id={`${id}-word`} aria-label="Word or phrase" value={query} onValueChange={changeQuery} placeholder="A word, phrase or sentence…" required readOnly={busy} rows={1} style={{lineHeight:1.4}} data-adaptive-editor="true" data-has-value={!!query} data-scale={scale} className={`${styles.english} ${styles.queryInput}`}
         role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={open?`${id}-list`:undefined} aria-activedescendant={open&&active>=0?`${id}-${active}`:undefined} aria-describedby={`${id}-help`} enterKeyHint="go" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-        onFocus={()=>{setInputFocused(true);focused.current=true;if(items.length&&dismissed.current!==word)setOpen(true)}} onBlur={()=>{setInputFocused(false);focused.current=false;setOpen(false)}}
+        onFocus={()=>{setInputFocused(true);focused.current=true;if(items.length&&dismissed.current!==current.current)setOpen(true)}} onBlur={event=>{setInputFocused(false);focused.current=false;if(!selectingOption.current&&!suggestionList.current?.contains(event.relatedTarget))setOpen(false)}}
         onPaste={()=>{setPasted(true);setExtracting(false)}}
         onSelect={event=>{if(!formIsComposing(event.currentTarget.form))setSelected({start:event.currentTarget.selectionStart,end:event.currentTarget.selectionEnd})}}
-        onImeStateChange={active=>{if(active){invalidateQuery();cancel.current();version.current++;setOpen(false);setItems([]);setActive(-1);}setComposing(active);}} onCompositionEnd={event=>{compositionEnded.current=event.timeStamp;setComposing(false)}}
+        onImeStateChange={active=>{if(active){optionGesture.current=null;selectingOption.current=false;invalidateQuery();cancel.current();version.current++;setOpen(false);setItems([]);setActive(-1);}setComposing(active);}} onCompositionEnd={event=>{compositionEnded.current=event.timeStamp;setComposing(false)}}
         onKeyDown={keyDown}/>
       <div ref={mirror} className={styles.mirror} aria-hidden="true"/>
       <span ref={probe} className={styles.probe} data-scale="0" aria-hidden="true">&#8203;</span>
@@ -341,15 +370,16 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
         disabled={busy||resolving||!query.trim()} onClick={()=>void resolveQuery()}/>
 
 
-      {open&&<div className={styles.list} data-above={placement.above||undefined} style={{maxHeight:placement.height}} role="listbox" id={`${id}-list`} aria-label="English suggestions">{items.map((item,index)=><button key={item.word} id={`${id}-${index}`} role="option" aria-selected={active===index} tabIndex={-1} type="button" className={styles.option}
-        onPointerDown={event=>beginOption(event,item)} onPointerUp={event=>finishOption(event,item)} onPointerCancel={()=>{touch.current=null}}
-        onPointerMove={event=>{const start=touch.current;if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>=12)touch.current=null}}
-        onClick={event=>{if(ignoreClick.current&&event.detail!==0){ignoreClick.current=false;return;}choose(item)}}><span>{item.word}</span>{!item.word.toLowerCase().startsWith(query.toLowerCase())&&<small>Spelling suggestion</small>}{item.meaning&&<small>{item.meaning}</small>}</button>)}</div>}
+      {open&&<div ref={suggestionList} onMouseDown={event=>event.preventDefault()} onPointerDown={event=>{if(event.target===event.currentTarget){event.preventDefault();event.stopPropagation();}}} onClick={event=>{event.preventDefault();event.stopPropagation();}} className={styles.list} data-above={placement.above||undefined} style={{maxHeight:placement.height}} role="listbox" onBlur={event=>{if(!selectingOption.current&&!event.currentTarget.contains(event.relatedTarget)&&event.relatedTarget!==input.current)setOpen(false)}} id={`${id}-list`} aria-label="English suggestions">{items.map((item,index)=><button key={item.word} id={`${id}-${index}`} role="option" aria-selected={active===index} tabIndex={-1} type="button" className={styles.option}
+        onMouseDown={event=>event.preventDefault()} onPointerDown={event=>beginOption(event,item)} onPointerUp={finishOption} onPointerCancel={cancelOption}
+        onLostPointerCapture={()=>{if(!optionGesture.current?.released)cancelOption();}}
+        onPointerMove={event=>{const start=optionGesture.current;if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>=12)start.valid=false}}
+        onClick={event=>clickOption(event,item)}><span>{item.word}</span>{!item.word.toLowerCase().startsWith(query.toLowerCase())&&<small>Spelling suggestion</small>}{item.meaning&&<small>{item.meaning}</small>}</button>)}</div>}
     </div>
-    <div className={styles.toolbar} aria-label="Input methods" role="group">
-      <IconButton icon="clipboard" label="Paste from clipboard" variant="soft" disabled={busy||pasting} onClick={()=>void paste()}/>
-      <IconButton icon="camera" label="Scan text from photo" variant="soft" disabled={busy} onClick={()=>setMethod('photo')}/>
-      <IconButton icon="microphone" label="Voice input" variant="soft" disabled={busy} onClick={()=>setMethod('speech')}/>
+    <div className={styles.toolbar} aria-label="Input methods" role="group" inert={open}>
+      <IconButton icon="clipboard" label="Paste from clipboard" variant="soft" disabled={busy||pasting||open} onClick={()=>void paste()}/>
+      <IconButton icon="camera" label="Scan text from photo" variant="soft" disabled={busy||open} onClick={()=>setMethod('photo')}/>
+      <IconButton icon="microphone" label="Voice input" variant="soft" disabled={busy||open} onClick={()=>setMethod('speech')}/>
       <button className={`text-button ${styles.contextButton}`} aria-expanded={contextExpanded} aria-controls={`${id}-context`} type="button"
         onClick={()=>setContextExpanded(value=>!value)}><Icon name={contextExpanded?'minus':'add'} size={16}/> Context</button>
     </div>
