@@ -6,7 +6,7 @@ const before = process.env.NOTED_VISUAL_BASELINE === '1';
 const words = ['understated','callous','expedite','roster','relish','convention','tacky','lucid','subtle','concise','precise','vivid','acute','nimble','astute','clear','exact','terse','incisive','meticulous'];
 test.skip(!cloudUrl, 'Requires an isolated authenticated fixture');
 
-test('AI meaning is present from first render and stays in place until generation', async ({page,browserName}) => {
+test('AI meaning stays secondary, reports readiness and generates once on explicit request', async ({page,browserName}) => {
   await page.setViewportSize({width:390,height:844});
   await mockCloud(page,route=>route.fulfill({json:[sampleWord]}));
   let releaseReference!:()=>void, releaseStatus!:()=>void, releaseGeneration!:()=>void;
@@ -38,31 +38,26 @@ test('AI meaning is present from first render and stays in place until generatio
     if(pictures)await page.screenshot({path:`${pictures}/before-${browserName}-ai-button.png`});
     releaseReference();releaseStatus();releaseGeneration();return;
   }
-  await expect(button).toBeVisible();
-  await expect(button).toBeDisabled();
-  const geometry=()=>button.evaluate(node=>{
-    const bounds=node.getBoundingClientRect();
-    const header=node.closest('dialog')!.querySelector('h2.wb-learning-content')!.getBoundingClientRect();
-    return { x:bounds.x-header.x, y:bounds.y-header.bottom, width:bounds.width, height:bounds.height };
-  });
-  const position=await geometry();
+  releaseReference();
+  await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
+  await expect(sheet.getByText('Checking AI availability…',{exact:true})).toBeVisible();
+  await expect(button).toHaveCount(0);
+  releaseStatus();
+  await expect(button).toBeEnabled();
   const surface=button.locator('.wb-button-surface');
   await expect(surface).toHaveCSS('background-color','rgb(193, 255, 50)');
   await expect(surface).toHaveCSS('border-top-width','1px');
-  await expect(surface).toHaveCSS('border-top-color','rgb(0, 0, 0)');
   if(pictures)await page.screenshot({path:`${pictures}/after-${browserName}-ai-button.png`});
-  releaseReference();releaseStatus();
-  await expect(button).toBeEnabled();
-  expect(await geometry()).toEqual(position);
   await button.evaluate(node=>{(node as HTMLButtonElement).click();(node as HTMLButtonElement).click();});
   await expect(button).toBeDisabled();
   await expect(button).toContainText('Generating');
-  expect(await geometry()).toEqual(position);
   await expect.poll(()=>generations).toBe(1);
   releaseGeneration();
   await expect(sheet.getByText('意外的幸运发现。')).toBeVisible();
   await sheet.getByRole('button',{name:'Close',exact:true}).click();
   await page.getByRole('button',{name:'Dictionary for '+sampleWord.word}).click();
+  await expect(sheet.getByText('意外的幸运发现。')).not.toBeVisible();
+  await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
   await expect(sheet.getByText('意外的幸运发现。')).toBeVisible();
   expect(generations).toBe(1);
 });

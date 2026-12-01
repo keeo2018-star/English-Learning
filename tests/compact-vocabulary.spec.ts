@@ -60,7 +60,7 @@ test('compact Dictionary controls and shared vocabulary typography at 320px',asy
     const flower = preview.getByRole('heading', { name: 'chrysanthemum', exact: true });
     await expect(flower).toHaveCSS('white-space', 'nowrap');
     await expect.poll(() => flower.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-    const typeControl = await preview.getByLabel('Content type').boundingBox();
+    const typeControl = await preview.getByRole('button',{name:'Content type',exact:true}).boundingBox();
     expect(typeControl?.height).toBeGreaterThanOrEqual(44);
     await preview.getByRole('textbox',{name:'Meaning',exact:true}).fill('我的释义');
     await page.getByRole('button',{name:'Clear input',exact:true}).click();

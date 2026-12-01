@@ -48,24 +48,25 @@ export function useLearningNotes(input:EnrichmentInput|null) {
 export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNotes>}) {
   const {status,notes,error,busy,generate,checkAgain}=state;
   if(notes?.senses?.length)return null;
-  const checking=!status;
-  const unavailable=status?.available===false;
+  if(!status)return <p className={styles.status} role="status">Checking AI availability…</p>;
+  if(status.available===false)return <p className={styles.status} role="status">
+    {status.reason==='quota'?'AI limit reached.':status.reason==='request'?'AI status unavailable.':'AI not enabled.'}
+    <Button variant="ghost" size="small" compactSurface onClick={checkAgain}>Check again</Button>
+  </p>;
   return <div className={styles.aiMeaningAction}>
     <Button className={styles.aiMeaningButton} variant="ai" size="small" compactSurface
-      aria-label={unavailable?"Check again":error?"Retry AI meaning":notes?"Expand AI meaning":"AI meaning"} disabled={checking||busy} aria-busy={checking||busy}
-      onClick={unavailable?checkAgain:()=>void generate()}>
-      {busy?'Generating…':checking?'AI meaning · Checking…':unavailable?'AI unavailable · Retry':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}
-    </Button>
-    <small>Sends this entry, its meaning and learning settings to Gemini.</small>
+      aria-label={error?"Retry AI meaning":notes?"Expand AI meaning":"AI meaning"} disabled={busy} aria-busy={busy}
+      onClick={()=>void generate()}>{busy?'Generating…':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}</Button>
+    <small>AI-generated · Sends this entry and learning settings to Gemini.</small>
     {error&&<p role="status">{error}</p>}
   </div>;
 }
 
 export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
   if(!notes.comparisons.length&&!notes.collocations.length&&!notes.contexts.length&&!notes.usage&&!notes.usageExample)return null;
-  return <Disclosure label="Learning notes" className={styles.learningDisclosure} defaultOpen>
+  return <>
     <section className={styles.learningNotes} aria-label="AI learning notes">
-      {notes.comparisons.length>0&&<Disclosure label="Compare words" defaultOpen><dl>
+      {notes.comparisons.length>0&&<Disclosure label="Compare words"><dl>
         {notes.comparisons.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}{item.coreMeaning&&<p><strong>Meaning:</strong> {item.coreMeaning}</p>}{item.register&&<p><strong>Tone:</strong> {item.register}</p>}{item.situation&&<p><strong>Use:</strong> {item.situation}</p>}{item.example&&<p>{item.example}</p>}</dd></div>)}
       </dl></Disclosure>}
       {notes.collocations.length>0&&<section className={styles.collocations}><h4>Collocations</h4><dl>
@@ -81,5 +82,5 @@ export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
         </div>}
       </section>}
     </section>
-  </Disclosure>;
+  </>;
 }

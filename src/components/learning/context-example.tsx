@@ -1,4 +1,5 @@
 'use client';
+import {referenceAdvisories} from '@/lib/dictionary-sense';
 import {useEffect,useRef,useState,useContext} from 'react';
 import {BilingualExample,VisibleReferenceExample} from './reference-reading';
 import {cachedExample,type ExampleItem} from '@/lib/context-examples';
@@ -28,7 +29,7 @@ export function ContextExample({item,owner,lookup=true,language='en',labelExampl
    if(lookup) {
     try {
      const result=await dictionaryReference(item.word);
-     reference=bestDisplayExample(item.word,item.meaning,result.examples);
+     if(!referenceAdvisories(result,item.meaning).length)reference=bestDisplayExample(item.word,item.meaning,result.examples);
     } catch { /* An existing AI cache entry can still supply an example. */ }
    }
    if(!active)return;

@@ -63,23 +63,27 @@ for (const width of [320, 390, 1440]) {
       if (photos) await page.screenshot({ path: `${photos}/before-${browserName}-dictionary-${width}.png` });
       return;
     }
+    await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
     const aiMeaning = sheet.getByRole('heading', { name: 'AI meaning', exact: true });
     await expect(aiMeaning).toBeVisible();
     await expect(sheet.getByText('Expressed clearly and with exact detail.')).toBeVisible();
     const mine = sheet.getByRole('heading', { name: 'My meaning', exact: true });
     await expect(mine).toBeVisible();
-    expect(await aiMeaning.evaluate(node => node.compareDocumentPosition(document.querySelector('dialog aside h3')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+    expect(await aiMeaning.evaluate(node => node.compareDocumentPosition(document.querySelector('dialog aside h3')!) & Node.DOCUMENT_POSITION_PRECEDING)).toBeTruthy();
     await expect(sheet.getByText('Clearly expressed and accurate', { exact: true })).toBeVisible();
+    await sheet.locator('summary').filter({hasText:'Compare words'}).click();
     await expect(sheet.getByText(/Exact and precise both mean accurate/)).toBeVisible();
     expect(await sheet.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
     if (photos) await page.screenshot({ path: `${photos}/after-${browserName}-dictionary-${width}.png` });
     await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await trigger.click();
+    await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
     await expect(aiMeaning).toBeVisible();
     expect(state.cacheReads()).toBe(2);
     expect(state.generation()).toBe(0);
     await sheet.getByRole('button', { name: 'Close', exact: true }).click();
     await page.getByRole('button', { name: 'Dictionary for incisive', exact: true }).click();
+    await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
     await expect(sheet.getByText('Collocations')).toBeVisible();
     await expect(aiMeaning).toHaveCount(0);
     expect(state.generation()).toBe(0);

@@ -116,3 +116,35 @@
 .collocations, .usageExample { background:var(--wb-grey); padding:var(--wb-space-2) var(--wb-space-3); border-radius:var(--wb-radius-small); }
 .usageExample figure { margin:0; }
 .content > .reference { margin-block-start:var(--wb-space-2); }
+
+/* Dictionary reading surfaces share spacing and the existing 18px section radius. */
+.content { --reference-gap:var(--wb-example-pair-gap); }
+.content .referenceSection.referenceSection {
+  margin:var(--wb-space-3) 0 0;padding:0 var(--wb-space-3);
+  border:1px solid #d3d0c8;border-radius:18px;min-width:0;
+}
+.referenceSection.neutral { background:var(--wb-offwhite); }
+.referenceSection.notes { background:color-mix(in srgb,var(--wb-lavender) 20%,var(--wb-offwhite)); }
+.referenceSection.related { background:color-mix(in srgb,var(--wb-acid) 10%,var(--wb-offwhite)); }
+.referenceSection > summary { min-height:var(--wb-touch);padding-block:var(--wb-space-2);gap:var(--wb-space-2);font-size:var(--wb-size-small);line-height:var(--wb-reading-line-height); }
+.referenceSection > summary svg { flex:none; }
+.referenceSection > :global(.wb-disclosure-content) { padding:0 0 var(--wb-space-3); }
+.content .reference { gap:0;margin:0; }
+.content .personal { margin-block:var(--wb-space-2) var(--reference-gap);background:var(--wb-grey); }
+.primaryExample { margin-block:var(--wb-space-3) var(--reference-gap);padding:var(--wb-space-3);background:var(--wb-offwhite);border:1px solid #d3d0c8;border-radius:18px;min-width:0; }
+.primaryExample:empty { display:none; }
+.savedDetails { display:contents; }
+.savedDetails > figure:has([data-example-source]) { margin-block:var(--wb-space-3) var(--reference-gap);padding:var(--wb-space-3);background:var(--wb-offwhite);border:1px solid #d3d0c8;border-radius:18px;min-width:0; }
+.primaryExample :global(.wb-disclosure) { margin:0; }
+.referenceSection h3 { font-size:var(--wb-size-small);letter-spacing:normal; }
+.referenceSection .credit { display:block;margin-block-start:var(--wb-space-3); }
+.referenceSection .aiMeaning { padding:0;background:transparent;margin-block:var(--wb-space-3); }
+.content .pronunciation { column-gap:var(--wb-space-2);row-gap:0;margin-block:0 var(--wb-space-2); }
+.content .phonetic button.pronunciationButton { padding:0;border:0;min-width:44px;min-height:44px;gap:0; }
+.content .pronunciationButton > :global(.wb-button-surface) { height:30px;min-height:30px;padding-inline:9px;line-height:1;gap:4px;font-size:.75rem; }
+.content .pronunciationButton svg { width:14px;height:14px;flex:none; }
+.content .phonetic { gap:var(--wb-space-1); }
+.content .pronunciationMeta,.content .ipa { color:#65655e;font-size:var(--wb-size-small);line-height:var(--wb-reading-line-height); }
+.content .phonetic > .ipa { max-width:100%; }
+:global(.wb-sheet-body) h2.hero { text-transform:none; }
+.reference .referenceSection:first-child { margin-block-start:0; }

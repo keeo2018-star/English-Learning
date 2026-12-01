@@ -762,6 +762,7 @@ export default function Workspace({
                           Word or phrase
                           <ImeInput
                             name="word"
+                            autoCapitalize="none" autoCorrect="off" spellCheck={false}
                             defaultValue={w.word}
                             required
                             maxLength={120}

@@ -29,3 +29,25 @@ test('Multi-sense enrichment orders matching senses first, keeps alternatives an
   assert.equal(parsed.usageExample,undefined);
   assert.equal(parseEnrichment(base,input).aiMeaning,'安慰他人。');
 });
+
+test('Primary dictionary suggestions distinguish common headword grammar from derivative aliases',async()=>{
+ const {primaryDictionaryMeaning,referenceAdvisories}=await import('../../src/lib/dictionary-sense.ts');
+ const reference={word:'statistic',phonetics:[],chinese:['adj. 统计的，统计学的（同 statistical）','n. 统计数字；统计数据'],english:[{partOfSpeech:'n.',definition:'A datum represented numerically.'}],examples:[],synonyms:[]};
+ assert.equal(primaryDictionaryMeaning(reference),'n. 统计数字；统计数据');
+ assert.equal(referenceSense(reference,'statistic','统计数字；统计数据'),'noun');
+ assert.equal(referenceSense(reference,'statistic','统计的'),'adjective');
+ assert.equal(referenceSense(reference,'statistic',''),'noun');
+ assert.match(referenceAdvisories(reference,'统计的')[0],/statistical/);
+ assert.deepEqual(referenceAdvisories(reference,'统计数字'),[]);
+ assert.equal(reference.chinese[0],'adj. 统计的，统计学的（同 statistical）');
+ assert.equal(primaryDictionaryMeaning({...reference,word:'statistical',chinese:['adj. 统计的'],english:[{partOfSpeech:'adj.',definition:'Relating to statistics.'}]}),'adj. 统计的');
+});
+
+test('Dictionary exact-form validation rejects derivatives but preserves names and Unicode case',async()=>{
+ const {normalizeDictionaryResponse}=await import('../../src/lib/dictionary.ts');
+ const payload=word=>({found:true,entry:{word,definitions:[],english_definitions:[]}});
+ assert.throws(()=>normalizeDictionaryResponse(payload('statistical'),'statistic'),/exact dictionary/);
+ for(const word of ['statistic','statistical','serendipity','take stock of','pedestrian bridge','London','NASA','iPhone','Christmas'])assert.equal(normalizeDictionaryResponse(payload(word),word).word,word);
+ assert.equal(normalizeDictionaryResponse(payload('statistic'),'Statistic').word,'statistic');
+ assert.equal(normalizeDictionaryResponse(payload("hors d'oeuvre"),'hors d’oeuvre').word,"hors d'oeuvre");
+});

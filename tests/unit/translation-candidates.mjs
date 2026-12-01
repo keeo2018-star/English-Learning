@@ -17,7 +17,7 @@ const collections = await compile('../../src/lib/collections.ts');
 const contract = await compile('../../src/lib/bilingual-contract.ts');
 const { memoryVariants } = await import(contract);
 const { parseTranslation } = await import(await compile('../../src/lib/translation-candidates.ts', {
-  './collections': collections, './highlight': highlight,
+  './collections': collections, './highlight': highlight, './bilingual-contract':new URL('../../src/lib/bilingual-contract.ts',import.meta.url).href,
 }));
 const { highlightParts } = await import(highlight);
 const input = { query: '荷花', source: 'zh-CN', target: 'en', explanation: 'zh-CN', context: '', level: 'A1' };
@@ -57,7 +57,7 @@ test('context can resolve an ambiguous sense and input forms or proper names sur
     assert.deepEqual(result.candidates.map(x => x.english), expressions);
     assert.equal(result.ambiguous, query === '拍子');
   }
-  const result = parseTranslation({ candidates: [entry('run', '跑', '', '', { lemma: 'run' })] },
+  const result = parseTranslation({ candidates: [entry('run', '跑', '', '', { lemma: 'run',partOfSpeech:'verb' })] },
     { ...input, query: 'running', source: 'en' });
   assert.equal(result.candidates[0].english, 'running');
   assert.equal(result.candidates[0].lemma, 'run');
@@ -95,7 +95,7 @@ test('AI casing corrections require a common-word classification and a matching 
 test('structured Gemini requests carry only the intended translation input for each scenario', async () => {
   const aiStub = 'data:text/javascript,' + encodeURIComponent("export const configuredAiModel=()=> 'fixture-model';export const aiConfigured=()=>true;");
   const parser = await compile('../../src/lib/translation-candidates.ts', {
-    './collections': collections, './highlight': highlight,
+    './collections': collections, './highlight': highlight, './bilingual-contract':new URL('../../src/lib/bilingual-contract.ts',import.meta.url).href,
   });
   const { generateTranslation } = await import(await compile('../../src/lib/translation-provider.ts', {
     './ai-provider': aiStub, './translation-candidates': parser,
@@ -132,4 +132,14 @@ test('same-spelling translations with explicit grammatical senses remain separat
   assert.deepEqual(result.candidates.map(item=>item.meaning), ['已收集','冷静镇定']);
   assert.equal(new Set(result.candidates.map(item=>item.id)).size,2);
   assert.deepEqual(parseTranslation(result,settings),result);
+});
+
+test('Same-language AI cannot attach a derivative meaning to the original title',()=>{
+ assert.throws(()=>parseTranslation({candidates:[entry('statistical','统计的')]},{...input,query:'statistic',source:'en'}),/No usable/);
+ for(const word of ['statistic','statistical','serendipity','take stock of','pedestrian bridge','London','NASA','iPhone','Christmas','Statistic']){
+  assert.equal(parseTranslation({candidates:[entry(word,'我的意思')]},{...input,query:word,source:'en'}).candidates[0].english,word);
+ }
+ const translated=parseTranslation({candidates:[entry('Statistic','统计数字','','',{lemma:'statistic',casing:'common',expressionType:'word'})]},input);
+ assert.equal(translated.candidates[0].english,'statistic');
+ for(const [word,casing] of [['London','proper'],['NASA','acronym'],['iPhone','brand'],['Christmas','proper']])assert.equal(parseTranslation({candidates:[entry(word,'我的意思','','',{lemma:word,casing,expressionType:'word'})]},input).candidates[0].english,word);
 });

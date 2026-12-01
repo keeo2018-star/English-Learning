@@ -5,7 +5,8 @@ import ts from 'typescript';
 // The app uses bundler resolution; resolve its one runtime import for Node's native runner.
 const source = await fs.readFile(new URL('../../src/lib/smart-add.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText.replace("'./dictionary'", JSON.stringify(new URL('../../src/lib/dictionary.ts', import.meta.url).href));
-const { suggestEnglish, suggestMeaning } = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'));
+const resolved = compiled.replace("'./dictionary-sense'", JSON.stringify(new URL('../../src/lib/dictionary-sense.ts', import.meta.url).href));
+const { suggestEnglish, suggestMeaning } = await import('data:text/javascript;base64,' + Buffer.from(resolved).toString('base64'));
 test('autocomplete uses the official endpoint, prefix first, max five, no translation fan-out', async () => {
   let calls=0;
   const result=await suggestEnglish('subt',async url=>{calls++;assert.equal(new URL(url).hostname,'api.datamuse.com');return Response.json([{word:'something'},{word:'subtle'},{word:'subtly'},{word:'subtlety'},{word:'subtend'},{word:'subtends'},{word:'<bad>'},{word:'subtle'}]);});

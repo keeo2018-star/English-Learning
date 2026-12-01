@@ -51,6 +51,7 @@ for (const width of [320, 390, 1440]) {
     for (const [word,meaning,,other,,ipa] of cases) {
       await page.getByRole('button',{name:`Dictionary for ${word}`,exact:true}).click();
       const sheet=page.getByRole('dialog',{name:'Dictionary'});
+      await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
       const ai=sheet.getByRole('region',{name:'AI meaning'});
       await expect(ai.getByText(meaning,{exact:true})).toBeVisible();
       if (other) await expect(ai.getByText(other,{exact:true})).toBeVisible();

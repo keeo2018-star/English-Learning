@@ -397,3 +397,5 @@ button[aria-pressed="true"]:not(.calendar-day),
 .review-card.wb-color-blue > figure :is(figcaption, [data-example-translation]) {
   color: inherit;
 }
+
+.wb-vocabulary-title { text-transform:none; }

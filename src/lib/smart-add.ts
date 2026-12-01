@@ -1,3 +1,4 @@
+import { primaryDictionaryMeaning } from './dictionary-sense';
 import { lookupDictionary } from './dictionary';
 export type Suggestion = { word: string; meaning?: string };
 export type MeaningSuggestion = { meaning: string; source: 'dictionary' | 'translation' | null };
@@ -25,7 +26,7 @@ export async function suggestMeaning(text: string, type: string, fetcher: typeof
   if (query.length <= 64 && /^[a-z][a-z '’-]*$/i.test(query)) {
     try {
       const result = await lookupDictionary(query, fetcher);
-      const meaning = result.chinese.find(item => /[\u3400-\u9fff]/u.test(item));
+      const meaning = primaryDictionaryMeaning(result);
       if (meaning) value = { meaning: meaning.split(/[；;]/).slice(0, 2).join('；').slice(0, 500), source: 'dictionary' };
     } catch { /* Missing dictionary entries never block capture. */ }
   }

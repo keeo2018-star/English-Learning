@@ -62,13 +62,15 @@ function audioUrl(value: unknown) {
         return;
     }
 }
-export function normalizeDictionaryResponse(raw: unknown): DictionaryResult {
+export function normalizeDictionaryResponse(raw: unknown, expected?: string): DictionaryResult {
     const payload = record(raw);
     if (payload.found === false || payload.code === "WORD_NOT_FOUND")
         throw new DictionaryError(404, "not_found", "No dictionary entry found. Your saved meaning is unchanged.");
     const entry = record(payload.entry), word = text(entry.word, 120);
     if (payload.found !== true || !word)
         throw new DictionaryError(502, "unavailable", "The dictionary returned an unreadable response. Try again later.");
+    if (expected && lookupText(word).toLocaleLowerCase('en') !== lookupText(expected).toLocaleLowerCase('en'))
+        throw new DictionaryError(404, "different_form", "No exact dictionary entry found. Related word forms are kept separate.");
     const phonetics = record(entry.phonetics);
     return {
         word,
@@ -90,7 +92,7 @@ export async function lookupDictionary(word: string, fetcher: typeof fetch = fet
             throw new DictionaryError(404, "not_found", "No dictionary entry found. Your saved meaning is unchanged.");
         if (!response.ok)
             throw new DictionaryError(502, "unavailable", "The dictionary is unavailable right now. Try again later.");
-        return normalizeDictionaryResponse(await response.json());
+        return normalizeDictionaryResponse(await response.json(), query);
     }
     catch (error) {
         if (error instanceof DictionaryError)

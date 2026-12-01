@@ -409,7 +409,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       <IconButton icon="pencil" label="Edit vocabulary" className={styles.editExpression} aria-expanded={editingExpression}
         onClick={()=>setEditingExpression(!editingExpression)} disabled={busy||resolving}/>
     </div>}
-    {editingExpression&&<ImeTextarea aria-label="Vocabulary expression" rows={1} value={word} readOnly={busy||resolving}
+    {editingExpression&&<ImeTextarea autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label="Vocabulary expression" rows={1} value={word} readOnly={busy||resolving}
       onValueChange={value=>{
         invalidateQuery();manual.current=true;manualRevision.current++;changeWord(value);
         setSelectedId('');setSuggestedExample('');

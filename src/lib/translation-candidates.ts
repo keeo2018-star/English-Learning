@@ -1,5 +1,6 @@
 import { highlightParts } from './highlight';
 import { targetText, type TargetLanguage } from './collections';
+import { vocabularyCasing } from './bilingual-contract';
 import type { SearchItem } from './bilingual-contract';
 
 export type TranslationInput = {
@@ -49,6 +50,19 @@ function relatedSurface(surface: string, expression: string, lemma: string, lang
   });
 }
 
+// Permit ordinary inflection without conflating derivatives such as statistic/statistical.
+function sameInputForm(expression:string,query:string,language:TargetLanguage,partOfSpeech:unknown) {
+  const clean=(value:string)=>value.normalize('NFKC').replace(/[‘’ʼ]/g,"'").toLocaleLowerCase(language).trim();
+  const base=clean(expression),actual=clean(query);
+  if(base===actual)return true;
+  if(language!=='en'||/\s/u.test(base)||!(/^(?:v\.?|verb|动词)$/iu.test(String(partOfSpeech))))return false;
+  const forms=[base+'s',base+'es',base+'ed',base+'ing'];
+  if(base.endsWith('e'))forms.push(base.slice(0,-1)+'ing',base+'d');
+  if(base.endsWith('y'))forms.push(base.slice(0,-1)+'ies',base.slice(0,-1)+'ied');
+  if(/[aeiou][bcdfgklmnprst]$/u.test(base))forms.push(base+base.at(-1)+'ing',base+base.at(-1)+'ed');
+  return forms.includes(actual);
+}
+
 export function parseTranslation(value: unknown, input: TranslationInput): TranslationResult {
   if (!value || typeof value !== 'object') throw Error('No usable translation was returned.');
   const result = value as Record<string, unknown>;
@@ -60,12 +74,12 @@ export function parseTranslation(value: unknown, input: TranslationInput): Trans
     const original = index === 0 && input.source === input.target;
     const expression = field(item.expression ?? item.english, 120);
     const lemma = field(item.lemma, 120);
+    // Never relabel a derivative's gloss with the user's original headword.
+    if (original && !sameInputForm(expression, input.query, input.target,item.partOfSpeech)) return [];
     const type: TranslationCandidate['expressionType'] = item.expressionType === 'word' || item.expressionType === 'phrase' || item.expressionType === 'sentence' ? item.expressionType : undefined;
     // Use an explicitly classified common dictionary form when the spelling only varies by case.
     // User text, proper names, acronyms, and original sentence punctuation are left as provided.
-    const english = original ? input.query : item.casing === 'common' && type !== 'sentence' &&
-      lemma && lemma.toLocaleLowerCase(input.target) === expression.toLocaleLowerCase(input.target)
-      ? lemma.toLocaleLowerCase(input.target) : expression;
+    const english = original ? input.query : vocabularyCasing(expression,lemma,item.casing,type==='sentence');
     const meaning = field(item.meaning, 1000);
     const partOfSpeech = field(item.partOfSpeech, 80);
     const sense = JSON.stringify([english, meaning, partOfSpeech]);

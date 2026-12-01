@@ -21,7 +21,12 @@ export function BilingualExample({source,translation,label,sourceLanguage='en',t
 
 export function DefinitionList({items}:{items:{definition:string;partOfSpeech?:string}[]}){
  const seen=new Set<string>();
- const unique=items.filter(item=>{const key=JSON.stringify([item.partOfSpeech?.trim(),item.definition.normalize('NFC').replace(/\s+/g,' ').trim()]);if(seen.has(key))return false;seen.add(key);return true;});
+ const displayItems=items.map(item=>{
+  if(item.partOfSpeech)return item;
+  const prefix=item.definition.match(/^(n\.|v\.|vt\.|vi\.|adj\.|adv\.|phr\.|名词|动词|形容词|副词)\s+/iu);
+  return prefix?{...item,partOfSpeech:prefix[1],definition:item.definition.slice(prefix[0].length)}:item;
+ });
+ const unique=displayItems.filter(item=>{const key=JSON.stringify([item.partOfSpeech?.trim(),item.definition.normalize('NFC').replace(/\s+/g,' ').trim()]);if(seen.has(key))return false;seen.add(key);return true;});
  return <ol className={styles.definitions} data-definition-list>{unique.map(({definition,partOfSpeech},index)=><li key={index} className="wb-learning-content">
   {partOfSpeech&&<><small data-grammar>{partOfSpeech}</small>{' '}</>}
   <span data-definition-text>{definition}</span>

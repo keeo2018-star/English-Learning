@@ -1,13 +1,12 @@
 "use client";
 
 import {DefinitionList,BilingualExample} from '@/components/learning/reference-reading';
-import {bestDisplayExample} from '@/lib/example-quality';
-import {referenceSense} from '@/lib/dictionary-sense';
-import type { ReactNode } from 'react';
+import {containsItem,bestDisplayExample} from '@/lib/example-quality';
+import {referenceAdvisories,referenceSense} from '@/lib/dictionary-sense';
 import {primaryMeaning} from '@/lib/learning-quality';
 import type { TargetLanguage } from '@/lib/collections';
 import type {DictionaryResult} from '@/lib/dictionary';
-import {Disclosure} from '@/components/ui/disclosure';
+import {ReferenceSection} from './reference-section';
 import {HighlightWord} from './highlight-word';
 import {PronunciationControl} from './pronunciation-control';
 import styles from './dictionary.module.css';
@@ -27,11 +26,11 @@ export function DictionaryPronunciation({word,phonetics,showErrors=true,activeSt
       : <PronunciationControl text={word} language={language} showErrors={showErrors} activeStyle={activeStyle} utility/>}
   </div>;
 }
-export function DictionaryReferenceContent({result,word,hideChinese=false,savedMeaning='',savedExample,visibleExample='',beforeReferences}:{result:DictionaryResult;word:string;hideChinese?:boolean;savedMeaning?:string;savedExample?:string;visibleExample?:string;beforeReferences?:ReactNode}){
-  const primary=visibleExample?undefined:bestDisplayExample(word,savedMeaning||result.chinese[0]||result.english[0]?.definition||'',result.examples);
+export function DictionaryReferenceContent({result,word,hideChinese=false,savedMeaning='',savedExample,visibleExample=''}:{result:DictionaryResult;word:string;hideChinese?:boolean;savedMeaning?:string;savedExample?:string;visibleExample?:string}){
+  const primary=visibleExample||referenceAdvisories(result,savedMeaning).length?undefined:bestDisplayExample(word,savedMeaning||result.chinese[0]||result.english[0]?.definition||'',result.examples);
   const displayKey=(value?:string)=>value?.normalize('NFC').replace(/\s+/g,' ').trim()||'';
   const seen=new Set<string>();
-  const remaining=result.examples.filter(item=>{const source=displayKey(item.source),key=JSON.stringify([source,displayKey(item.translation)]);if(seen.has(key))return false;seen.add(key);return source!==displayKey(savedExample)&&source!==displayKey(visibleExample)&&source!==displayKey(primary?.source);});
+  const remaining=result.examples.filter(item=>{if(!containsItem(item.source,word))return false;const source=displayKey(item.source),key=JSON.stringify([source,displayKey(item.translation)]);if(seen.has(key))return false;seen.add(key);return source!==displayKey(savedExample)&&source!==displayKey(visibleExample)&&source!==displayKey(primary?.source);});
   const groups=[
     ...(!hideChinese&&result.chinese.length?[{title:'Chinese definitions',entries:result.chinese.filter(definition=>definition.trim()!==savedMeaning.trim()).map(definition=>({definition,partOfSpeech:''}))}]:[]),
     ...(result.english.length?[{title:'English definitions',entries:result.english}]:[]),
@@ -46,15 +45,14 @@ export function DictionaryReferenceContent({result,word,hideChinese=false,savedM
     else exampleGroups.set(sense,[example]);
   }
   return <>
-    {primary&&<BilingualExample label="Example" dictionary source={<HighlightWord text={primary.source} target={word}/>} translation={primary.translation}/>}
-    {beforeReferences}
+    {primary&&<div className={styles.primaryExample}><BilingualExample label="Example" dictionary source={<HighlightWord text={primary.source} target={word}/>} translation={primary.translation}/></div>}
     <div className={styles.reference}>
-    {!!groups.length&&<Disclosure label="Definitions">
-      {groups.map(({title,entries})=><section key={title}><h3>{title}</h3>{entries.length>0&&<DefinitionList items={entries}/>}</section>)}
-    </Disclosure>}
-    {remaining.length>0&&<Disclosure label={`More examples (${remaining.length})`}><p className="wb-supporting">Other senses may appear here. Your meaning: {primaryMeaning(savedMeaning)||'not selected'}.</p>{[...exampleGroups].map(([sense,items])=><section key={sense}><h3>{sense}</h3>{examples(items)}</section>)}</Disclosure>}
+    {!!groups.length&&<ReferenceSection label="Definitions / Other meanings">
+      {groups.map(({title,entries})=><section key={title}><h3>{title}</h3>{entries.length>0&&<DefinitionList items={entries}/>}</section>)}<small className={styles.credit}>Dictionary reference via UAPI.</small>
+    </ReferenceSection>}
+    {remaining.length>0&&<ReferenceSection label={`More examples (${remaining.length})`}><p className="wb-supporting">Other senses may appear here. Your meaning: {primaryMeaning(savedMeaning)||'not selected'}.</p>{[...exampleGroups].map(([sense,items])=><section key={sense}><h3>{sense}</h3>{examples(items)}</section>)}</ReferenceSection>}
     {!groups.length&&!result.examples.length&&<p>No definitions or examples available for this entry.</p>}
-    <small className={styles.credit}>Dictionary reference via UAPI.</small>
+
     </div>
   </>;
 }
