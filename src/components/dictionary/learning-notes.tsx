@@ -6,7 +6,6 @@ import type {DictionaryEnrichment,EnrichmentInput} from '@/lib/dictionary-enrich
 import {Disclosure} from '@/components/ui/disclosure';
 import {BilingualExample} from '@/components/learning/reference-reading';
 import {HighlightWord} from './highlight-word';
-import {Button} from '@/components/ui/button';
 import styles from './dictionary.module.css';
 
 export function useLearningNotes(input:EnrichmentInput|null) {
@@ -14,6 +13,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
   const [check,setCheck]=useState(0);
   const [cached,setCached]=useState<{input:EnrichmentInput;notes:DictionaryEnrichment}|null>(null);
   const [failure,setFailure]=useState<{input:EnrichmentInput;message:string}|null>(null);
+  const [cacheChecked,setCacheChecked]=useState<{input:EnrichmentInput;check:number}|null>(null);
   const [working,setWorking]=useState<EnrichmentInput|null>(null);
   const active=useRef<AbortController|null>(null);
   useEffect(()=>{
@@ -21,7 +21,7 @@ export function useLearningNotes(input:EnrichmentInput|null) {
     const controller=new AbortController();
     void aiStatus().then(value=>{if(!controller.signal.aborted)setStatus({input,check,value});});
     void cachedEnrichment(input,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]))
-      .then(notes=>{if(notes&&!controller.signal.aborted)setCached({input,notes});}).catch(()=>{});
+      .then(notes=>{if(notes&&!controller.signal.aborted)setCached({input,notes});}).catch(()=>{}).finally(()=>{if(!controller.signal.aborted)setCacheChecked({input,check});});
     return()=>{controller.abort();active.current?.abort();active.current=null;};
   },[input,check]);
   async function generate(){
@@ -39,36 +39,18 @@ export function useLearningNotes(input:EnrichmentInput|null) {
     }
   }
   return {
+    cacheReady:cacheChecked?.input===input&&cacheChecked.check===check,
     status:status?.input===input&&status.check===check?status.value:null, notes:input&&cached?.input===input?cached.notes:null,
     error:failure?.input===input?failure.message:'', busy:working===input&&!!input,
     generate, checkAgain:()=>setCheck(value=>value+1),
   };
 }
 
-export function AiMeaningAction({state}:{state:ReturnType<typeof useLearningNotes>}) {
-  const {status,notes,error,busy,generate,checkAgain}=state;
-  if(notes?.senses?.length)return null;
-  if(!status)return <p className={styles.status} role="status">Checking AI availability…</p>;
-  if(status.available===false)return <p className={styles.status} role="status">
-    {status.reason==='quota'?'AI limit reached.':status.reason==='request'?'AI status unavailable.':'AI not enabled.'}
-    <Button variant="ghost" size="small" compactSurface onClick={checkAgain}>Check again</Button>
-  </p>;
-  return <div className={styles.aiMeaningAction}>
-    <Button className={styles.aiMeaningButton} variant="ai" size="small" compactSurface
-      aria-label={error?"Retry AI meaning":notes?"Expand AI meaning":"AI meaning"} disabled={busy} aria-busy={busy}
-      onClick={()=>void generate()}>{busy?'Generating…':error?'Retry AI meaning':notes?'Expand AI meaning':'AI meaning'}</Button>
-    <small>AI-generated · Sends this entry and learning settings to Gemini.</small>
-    {error&&<p role="status">{error}</p>}
-  </div>;
-}
-
-export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
+export function LearningNotes({notes,comparisons=true}:{notes:DictionaryEnrichment;comparisons?:boolean}) {
   if(!notes.comparisons.length&&!notes.collocations.length&&!notes.contexts.length&&!notes.usage&&!notes.usageExample)return null;
   return <>
     <section className={styles.learningNotes} aria-label="AI learning notes">
-      {notes.comparisons.length>0&&<Disclosure label="Compare words"><dl>
-        {notes.comparisons.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}{item.coreMeaning&&<p><strong>Meaning:</strong> {item.coreMeaning}</p>}{item.register&&<p><strong>Tone:</strong> {item.register}</p>}{item.situation&&<p><strong>Use:</strong> {item.situation}</p>}{item.example&&<p>{item.example}</p>}</dd></div>)}
-      </dl></Disclosure>}
+      {comparisons&&notes.comparisons.length>0&&<Disclosure label="Compare meanings"><LearningComparisons notes={notes}/></Disclosure>}
       {notes.collocations.length>0&&<section className={styles.collocations}><h4>Collocations</h4><dl>
         {notes.collocations.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}</dd></div>)}
       </dl></section>}
@@ -83,4 +65,10 @@ export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
       </section>}
     </section>
   </>;
+}
+
+export function LearningComparisons({notes}:{notes:DictionaryEnrichment}) {
+ return <section className={styles.learningNotes} aria-label="AI comparison"><p className={styles.credit}>AI-generated comparison</p><dl>
+  {notes.comparisons.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}{item.coreMeaning&&<p><strong>Meaning:</strong> {item.coreMeaning}</p>}{item.register&&<p><strong>Tone:</strong> {item.register}</p>}{item.situation&&<p><strong>Use:</strong> {item.situation}</p>}{item.example&&<p>{item.example}</p>}</dd></div>)}
+ </dl></section>;
 }

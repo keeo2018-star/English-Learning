@@ -46,7 +46,7 @@
 .typeControl { display:flex;align-items:center;flex-wrap:wrap;gap:var(--wb-control-gap); }
 .typeControl label { margin:0;font-size:12px;color:#45453f; }
 /* One bilingual query, followed by the editable card that is actually saved. */
-form.unified { padding:0;gap:20px;background:transparent; }
+form.unified { padding:0;gap:20px;background:transparent;width:100%;grid-template-columns:minmax(0,1fr); }
 .queryArea { display:grid;gap:10px;min-width:0; }
 .queryArea > label { font-size:13px; }
 .field textarea.queryInput, .field textarea.queryInput[data-scale] { font-size:1.125rem;font-weight:400;line-height:1.4;padding-top:12px;min-height:54px; }
@@ -56,7 +56,7 @@ form.unified { padding:0;gap:20px;background:transparent; }
 .candidates button { display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;background:transparent;color:var(--wb-black);border:1px solid rgb(0 0 0 / 24%);padding:12px 16px;min-height:48px;white-space:normal;overflow-wrap:anywhere; }
 .candidates button[aria-pressed=true] { background:var(--wb-black);color:var(--wb-offwhite);border-color:var(--wb-black); }
 .candidates small { font-size:12px;line-height:1.6;font-weight:400; }
-.preview { display:grid;gap:var(--wb-space-2);min-width:0;padding:var(--wb-card-padding);background:var(--wb-lavender,var(--noted-lavender,#c9b9f5)); }
+.preview { display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;gap:var(--wb-space-2);min-width:0;padding:var(--wb-card-padding);background:var(--wb-lavender,var(--noted-lavender,#c9b9f5)); }
 .previewExample { margin:0;font-size:1rem;line-height:1.65;overflow-wrap:anywhere; }
 .previewExample small { display:block;margin-top:8px;font-size:12px; }
 /* A visible single-boundary capture field; secondary meaning stays on the card. */
@@ -140,3 +140,13 @@ form.unified[data-idle="true"] > .queryArea { align-self:start; }
 .preview .meaningStatus { margin:0; font-size:var(--wb-size-meta); }
 .previewSettings { gap:0 var(--wb-space-2); }
 .previewSettings :global(.wb-button) { flex:none; }
+
+/* Constrain intrinsic tracks before measuring a vocabulary title. */
+.preview > *, .queryArea > * { min-width:0;max-width:100%; }
+.titleRow { min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end; }
+.titleRow > h2 { flex:1 1 auto;min-width:0;max-width:100%; }
+.titleRow[data-wide] { justify-content:flex-end; }
+.titleRow[data-wide] > h2 { flex:1 0 100%; }
+.preview :global(.form-bottom) { min-width:0;width:100%; }
+.preview :global(.form-bottom) > button { max-width:100%;white-space:normal;overflow-wrap:anywhere; }
+.previewSettings > * { min-width:0;max-width:100%; }

@@ -432,7 +432,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     </section>}
     {(word||context||voice||editingExpression)&&<section className={`panel ${styles.preview}`} aria-label="Vocabulary card preview" data-empty={!query.trim()&&!meaning&&!context&&!voice||undefined}>
     <input type="hidden" name="word" value={word}/>
-    {(word||editingExpression)&&<div className={styles.titleRow}>
+    {(word||editingExpression)&&<div className={styles.titleRow} data-wide={/\s/u.test(word.trim())||/\S{28,}/u.test(word)||undefined}>
       {word&&!overItem&&<VocabularyTitle text={word} fit/>}
       {word&&!overItem&&!editingExpression&&!(target==='en'&&pronunciationSense(word))&&
         <PronunciationControl text={word} language={target} accent={collection?.preferences.accent==='US'?'US':'UK'} compact showErrors/>}

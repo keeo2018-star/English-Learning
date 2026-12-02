@@ -32,16 +32,15 @@ test('AI meaning stays secondary, reports readiness and generates once on explic
   await page.getByRole('button',{name:'Dictionary for '+sampleWord.word}).click();
   const sheet=page.getByRole('dialog');
   await expect(sheet.getByRole('heading',{name:sampleWord.word})).toBeVisible();
-  const button=sheet.getByRole('button',{name:'AI meaning',exact:true});
+  const button=sheet.getByRole('button',{name:'AI Meaning',exact:true});
   if(before){
     await expect(button).toHaveCount(0);
     if(pictures)await page.screenshot({path:`${pictures}/before-${browserName}-ai-button.png`});
     releaseReference();releaseStatus();releaseGeneration();return;
   }
   releaseReference();
-  await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
-  await expect(sheet.getByText('Checking AI availability…',{exact:true})).toBeVisible();
-  await expect(button).toHaveCount(0);
+  await expect(sheet.getByText('Checking availability…',{exact:true})).toBeVisible();
+  await expect(button).toBeDisabled();
   releaseStatus();
   await expect(button).toBeEnabled();
   const surface=button.locator('.wb-button-surface');
@@ -50,14 +49,14 @@ test('AI meaning stays secondary, reports readiness and generates once on explic
   if(pictures)await page.screenshot({path:`${pictures}/after-${browserName}-ai-button.png`});
   await button.evaluate(node=>{(node as HTMLButtonElement).click();(node as HTMLButtonElement).click();});
   await expect(button).toBeDisabled();
-  await expect(button).toContainText('Generating');
+  await expect(sheet.getByText('Generating…',{exact:true})).toBeVisible();
   await expect.poll(()=>generations).toBe(1);
   releaseGeneration();
   await expect(sheet.getByText('意外的幸运发现。')).toBeVisible();
   await sheet.getByRole('button',{name:'Close',exact:true}).click();
   await page.getByRole('button',{name:'Dictionary for '+sampleWord.word}).click();
   await expect(sheet.getByText('意外的幸运发现。')).not.toBeVisible();
-  await sheet.locator('summary').filter({hasText:'Learning notes'}).click();
+  await sheet.getByRole('button',{name:'AI Meaning',exact:true}).click();
   await expect(sheet.getByText('意外的幸运发现。')).toBeVisible();
   expect(generations).toBe(1);
 });

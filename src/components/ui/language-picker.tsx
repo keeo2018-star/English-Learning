@@ -16,6 +16,7 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
   const selected=options.find(option=>option.id===value);
   const [open,setOpen]=useState(false);
   const container=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement>(null);
+  const anchor=useRef<{left:number;top:number;width:number;height:number}|null>(null);
   const firstFocus=useRef<'active'|'first'|'last'>('active');
   const id=useId();
   const [placement,setPlacement]=useState<{host:HTMLElement;style:CSSProperties}|null>(null);
@@ -24,6 +25,7 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
     if(!button)return;
     const host=button.closest('dialog')||document.body;
     const rect=button.getBoundingClientRect(),viewport=window.visualViewport;
+    anchor.current={left:rect.left,top:rect.top,width:rect.width,height:rect.height};
     const left=viewport?.offsetLeft??0;
     const width=viewport?.width??window.innerWidth;
     const bottom=(viewport?.offsetTop??0)+(viewport?.height??window.innerHeight);
@@ -44,7 +46,17 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
   useEffect(()=>{
     if(!open)return;
     const dismiss=(event:PointerEvent)=>{if(!container.current?.contains(event.target as Node)&&!menu.current?.contains(event.target as Node))setOpen(false);};
-    const dismissOnResize=(event:Event)=>{if(!(event.target instanceof Node)||!menu.current?.contains(event.target))setOpen(false);};
+    const dismissOnResize=(event:Event)=>{
+      if(event.target instanceof Node&&menu.current?.contains(event.target))return;
+      // A scroll queued before opening can arrive after the menu receives focus.
+      // Keep an unchanged anchor; dismiss when its actual position or size moves.
+      if(event.type==='scroll'&&anchor.current&&trigger.current){
+        const current=trigger.current.getBoundingClientRect(),previous=anchor.current;
+        if(Math.abs(current.left-previous.left)<1&&Math.abs(current.top-previous.top)<1&&
+          Math.abs(current.width-previous.width)<1&&Math.abs(current.height-previous.height)<1)return;
+      }
+      setOpen(false);
+    };
     document.addEventListener('pointerdown',dismiss);
     window.addEventListener('scroll',dismissOnResize,true);
     window.addEventListener('resize',dismissOnResize);

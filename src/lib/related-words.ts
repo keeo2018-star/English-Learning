@@ -1,5 +1,5 @@
 import {senseEvidence,conflictingSense} from './learning-quality';
-export type RelatedTerm={word:string;relation?:'synonym'|'antonym'|'related'};
+export type RelatedTerm={word:string;relation?:'synonym'|'antonym'|'related'|'family'};
 export type RelatedResult={items:RelatedTerm[];family:RelatedTerm[];source:'Datamuse'};
 export const vocabularyKey=(s:string)=>s.normalize('NFKC').replace(/[‘’]/g,"'").trim().replace(/\s+/g,' ').toLowerCase();
 export function relatedQuery(s:string){const query=vocabularyKey(s).replace(/[.!?]+$/,'');return query.length<=120&&/^[a-z][a-z '’-]*$/i.test(query)?query:'';}

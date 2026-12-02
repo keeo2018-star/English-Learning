@@ -8,23 +8,33 @@ export function VocabularyTitle({ text, fit = false }: { text: string; fit?: boo
 
   useLayoutEffect(() => {
     const element = title.current;
-    if (!fit || !element || (long && /\s/u.test(text.trim()))) return;
+    if (!fit || !element) return;
 
     let active = true;
     function measure() {
       if (!active || !element) return;
       element.style.fontSize = "";
-      element.style.whiteSpace = "nowrap";
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const width = range.getBoundingClientRect().width;
-      const available = element.clientWidth;
-      const base = parseFloat(getComputedStyle(element).fontSize);
-      if (available > 0 && width > available) {
-        const minimum = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.25;
-        const size = Math.floor(base * available / width);
-        element.style.fontSize = `${Math.max(minimum, size)}px`;
-        if (size < minimum) element.style.whiteSpace = "";
+      const phrase=/\s/u.test(text.trim());
+      element.style.whiteSpace=phrase?'':'nowrap';
+      const available=element.clientWidth;
+      const base=parseFloat(getComputedStyle(element).fontSize);
+      const minimum=parseFloat(getComputedStyle(document.documentElement).fontSize)*1.25;
+      if(available<=0)return;
+      if(phrase){
+        const line=parseFloat(getComputedStyle(element).lineHeight)/base;
+        for(const scale of [1,.9,.8,.7]){
+          const size=Math.max(minimum,Math.floor(base*scale));
+          element.style.fontSize=size+'px';
+          if(element.getBoundingClientRect().height<=size*line*2+2)break;
+        }
+      }else{
+        const range=document.createRange();range.selectNodeContents(element);
+        const width=range.getBoundingClientRect().width;
+        if(width>available){
+          const size=Math.floor(base*available/width);
+          element.style.fontSize=Math.max(minimum,size)+'px';
+          if(size<minimum)element.style.whiteSpace='';
+        }
       }
     }
 
