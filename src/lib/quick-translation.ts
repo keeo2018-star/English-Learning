@@ -21,3 +21,11 @@ export function selectionLanguage(lang:string|undefined,fallback:TargetLanguage)
  if(lang?.startsWith('zh'))return 'zh-CN';
  return lang?.startsWith('fr')?'fr':lang?.startsWith('es')?'es':lang?.startsWith('en')?'en':fallback;
 }
+
+/** Add an explicitly labelled saved sense without exceeding the existing AI limit. */
+export function contextualSelection(context:string,query:string,sense?:{word:string;meaning:string}){
+ const plain=(text:string)=>text.replace(/[<>\x00-\x08]/g,'').replace(/\s+/gu,' ').trim();
+ const hint=sense?.meaning?'\nLearning item: '+plain(sense.word).slice(0,120)+'; saved meaning: '+plain(sense.meaning).slice(0,160):'';
+ const limit=500-hint.length,text=plain(context),offset=Math.max(0,text.indexOf(query)),start=Math.max(0,offset-Math.max(0,Math.floor((limit-query.length)/2)));
+ return text.slice(start,start+limit)+hint;
+}

@@ -1,19 +1,24 @@
 .scope { display:contents; }
-.action { font-size:var(--wb-size-meta);min-height:44px;padding:4px 0; }
-.popup { position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;z-index:50;padding:var(--wb-space-3);border:1px solid #aaa79f;border-radius:18px;background:var(--wb-offwhite);color:var(--wb-black);font-family:var(--wb-font);font-size:var(--wb-size-small);line-height:1.5; }
+.popup { position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(288px,calc(100vw - 16px));overflow:auto;overscroll-behavior:contain;z-index:50;padding:8px 10px;border:1px solid #aaa79f;border-radius:18px;background:var(--wb-offwhite);color:var(--wb-black);font-family:var(--wb-font);font-size:var(--wb-size-small);line-height:1.5; }
 .popup :is(p,strong,small) { overflow-wrap:anywhere; }
-.popup p { margin:6px 0;line-height:1.5; }
+.popup p { margin:4px 0;line-height:1.5; }
 .popup small { display:block;color:#65655e;font-size:var(--wb-size-meta); }
-.header { display:flex;align-items:center;gap:8px;justify-content:space-between; }
-.header strong { min-width:0;font-size:1.125rem;letter-spacing:normal; }
-.header button { flex:none; }
-.tools { display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:8px; }
-.tools button { flex:none; }
+.header { display:flex;align-items:center;gap:4px;justify-content:space-between; }
+.header strong { min-width:0;font-size:1rem;letter-spacing:normal;line-height:1.4; }
+.headerTools { display:flex;align-items:center;flex:none; }
+.headerTools :global(.random-pronunciation) { display:flex;align-items:center;flex-wrap:wrap;max-width:88px; }
+.headerTools button { flex:none;min-width:44px;min-height:44px;padding:0;border:0;background:transparent; }
+.headerTools button > :global(.wb-button-surface) { width:28px;height:28px;min-height:28px;padding:0;border:0;background:transparent; }
+.headerTools svg { width:16px;height:16px; }
+.headerTools small { flex-basis:100%;font-size:.625rem; }
+.tools { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 8px; }
+.tools button { display:inline-flex;flex:none;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;padding:0 4px;border:0;background:transparent;color:var(--wb-black);font:inherit;font-size:var(--wb-size-meta); }
+.tools button:disabled { opacity:.6; }
 .popup form { display:flex;flex-wrap:wrap;gap:8px; }
 .popup input { min-width:0;width:100%; }
 .popup :focus-visible { outline:2px solid var(--wb-black);outline-offset:2px; }
-.action.action { padding:4px 0;border:0;border-radius:0;background:transparent;color:#65655e;font-size:var(--wb-size-meta);font-weight:var(--wb-regular);line-height:1.3;text-decoration:underline;text-underline-offset:3px; }
+.action.action { min-height:44px;padding:4px 0;border:0;border-radius:0;background:transparent;color:#65655e;font-size:var(--wb-size-meta);font-weight:var(--wb-regular);line-height:1.3;text-decoration:underline;text-underline-offset:3px; }
 .action:focus-visible { outline:2px solid var(--wb-black);outline-offset:2px; }
-/* Keep native selection as the touch entry point; no persistent translation CTA. */
+/* Native selection is the touch entry point; retain a keyboard-only fallback. */
 .keyboardAction:not(:focus-visible) { position:absolute;inline-size:1px;block-size:1px;min-height:0;padding:0;margin:-1px;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none; }
 .keyboardAction:focus-visible { position:static;inline-size:auto;block-size:auto;clip-path:none;pointer-events:auto; }
