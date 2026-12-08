@@ -6,7 +6,7 @@ after 240ms of selection settling. There are no custom press timers, text
 replacement, pointer capture, context-menu prevention or global selection rules.
 Native selection and copying remain intact. Interactive controls and editable
 fields are excluded; Related vocabulary text explicitly opts in while retaining
-normal button taps. A small Translate text action provides keyboard/manual input
+normal button taps. A keyboard-only Translate selection action becomes visible on keyboard focus and provides manual input
 and uses Intl.Segmenter for language-aware caret word lookup, including Chinese.
 
 The popup shows a concise meaning, optional shared pronunciation, Open Dictionary

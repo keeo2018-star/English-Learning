@@ -24,7 +24,7 @@ export function QuickTranslationScope({children,...scope}:QuickScope&{children:R
  useLayoutEffect(()=>{const el=ref.current;if(el&&api){api.scopes.set(el,scope);return()=>{api.scopes.delete(el);};}});
  return <div ref={ref} data-quick-scope className={styles.scope}>{children}</div>;
 }
-export function QuickTranslationAction(){const api=useContext(Context);if(!api)return null;return <button type="button" className={styles.action} onClick={()=>api.open()}>Translate text</button>;}
+export function QuickTranslationAction(){const api=useContext(Context);if(!api)return null;return <button type="button" className={`${styles.action} ${styles.keyboardAction}`} aria-label="Translate selected text" onClick={()=>api.open()}>Translate selection</button>;}
 function eligible(element:Element|null){return element?.closest<HTMLElement>('[data-quick-text]')||null;}
 function snippet(scope:QuickScope,manual=false):Entry|null{
  const selection=window.getSelection();if(!selection?.anchorNode||!manual&&document.activeElement?.matches('input,textarea,[contenteditable=true]'))return null;
