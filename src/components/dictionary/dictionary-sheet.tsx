@@ -9,7 +9,7 @@ import {isOriginalEnglish,type LearningCollection} from '@/lib/collections';
 import {CollectionReference} from './collection-reference';
 import {ImeTextarea} from '@/components/ui/ime-field';
 import {imeBlocksSubmit,formIsComposing} from '@/lib/ime';
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { DictionaryResult } from "@/lib/dictionary";
 import { Icon, IconButton } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
@@ -25,7 +25,8 @@ import {stopPronunciation} from '@/lib/pronunciation';
 import {DictionaryPronunciation,DictionaryReferenceContent} from './dictionary-reference';
 import {BilingualSearch} from './bilingual-search';
 import {pronunciationSense,referenceSense,referenceAdvisories} from '@/lib/dictionary-sense';
-import {LearningComparisons,useLearningNotes} from './learning-notes';
+import {useLearningNotes} from './learning-notes';
+import {CompareWords} from './compare-words';
 import {AiMeaningPanel} from './ai-meaning-panel';
 import { VideoContextSection } from './video-context-section';
 export function DictionaryButton({ word, meaning, onSaveMeaning,onRelatedSave,savedWords,collection,example, browse, details, metadata, management, blockClose }: {
@@ -131,7 +132,13 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
     const learningNotes=useLearningNotes(notesInput);
     const grammar=referenceSense(result,word,meaning);
     const sensePronunciation=target==='en'?pronunciationSense(word,grammar):null;
-    const ai=learningNotes.notes;
+    const [relatedCandidates,setRelatedCandidates]=useState<{word:string;meaning:string;terms:string[]}|null>(null);
+    const receiveCandidates=useCallback((terms:string[])=>setRelatedCandidates({word,meaning,terms}),[word,meaning]);
+    const candidates=useMemo(()=>relatedCandidates?.word===word&&relatedCandidates.meaning===meaning?relatedCandidates.terms:[],[relatedCandidates,word,meaning]);
+    const exploration=<>
+      {isOriginalEnglish(collection)&&<RelatedWords referenceReady={!!result||!!error} key={'related:'+word+meaning} word={word} meaning={!trail.length?meaning.trim()||result?.chinese[0]||'':result?.chinese[0]||''} synonyms={result?.synonyms||[]} onOpen={navigate} onSave={onRelatedSave} savedWords={savedWords} onCandidates={receiveCandidates}/>}
+      <CompareWords key={JSON.stringify([word,collection?.id,sense])} input={notesInput} state={learningNotes} candidates={candidates}/>
+    </>;
     const savedMeaning=meaning.trim();
     const compactMeaning=Array.from(savedMeaning).length>180?primaryMeaning(savedMeaning,150):savedMeaning;
     const issues=[...contentIssues({word,meaning,example}),...referenceAdvisories(result,meaning)];
@@ -150,19 +157,18 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
    <> · {sensePronunciation.ipa[0]}{sensePronunciation.ipa[1]!==sensePronunciation.ipa[0]&&<> UK · {sensePronunciation.ipa[1]} US</>}</>}
    <small className={styles.senseAudioNote}>Sense-specific audio is unavailable.</small>
  </p> : <DictionaryPronunciation word={word} language={collection?.target_language} phonetics={result?.phonetics??[]} partOfSpeech={grammar} activeStyle/>}
- <AiMeaningPanel key={JSON.stringify([word,collection?.id,sense])} state={learningNotes} meaning={meaning} target={target} explanation={explanation} comparisons={!isOriginalEnglish(collection)}/>
+ <AiMeaningPanel key={JSON.stringify([word,collection?.id,sense])} state={learningNotes} meaning={meaning} target={target} explanation={explanation}/>
  {!trail.length&&(onSaveMeaning||meaning)&&<aside className={styles.personal}>
  <div className={styles.personalHeader}><h3 className="wb-ui-text">{onSaveMeaning?"My meaning":"Meaning"}</h3>{onSaveMeaning && !editingMeaning && <IconButton ref={editButton} icon="pencil" label="Edit my meaning" onClick={beginEditing}/>}</div>
  <p className="wb-learning-content">{compactMeaning}</p>{compactMeaning!==savedMeaning&&<Disclosure label="Show more"><p className="wb-learning-content">{meaning}</p></Disclosure>}{meaningSaved && <span role="status" className={`${styles.savedNote} wb-ui-text`}>Meaning saved.</span>}
  </aside>}
  {englishReference&&!result && !error && <LoadingState label="Looking up dictionary reference…"/>}
  {error && <div><Feedback>{error.status===404?(/\s/u.test(word)?'No exact reference for this expression.':'No exact dictionary entry available.'):error.message}</Feedback>{error.status!==404&&error.status!==400&&<Button variant="ghost" onClick={() => { setError(null); setResult(null); setAttempt(v => v + 1); }}>Try again</Button>}</div>}
- {isOriginalEnglish(collection)&&<RelatedWords comparison={ai?.comparisons.length?<LearningComparisons notes={ai}/>:undefined} referenceReady={!!result||!!error} key={"related:"+word+meaning} word={word} meaning={!trail.length?meaning.trim()||result?.chinese[0]||'':result?.chinese[0]||''} synonyms={result?.synonyms||[]} onOpen={navigate} onSave={onRelatedSave} savedWords={savedWords}/>}
  {!trail.length&&<VisibleReferenceExample.Provider value={setVisibleExample}><div className={styles.savedDetails} data-saved-example>{details}</div></VisibleReferenceExample.Provider>}
- {!trail.length&&issues.length>0&&<ReferenceSection label="Check saved learning content"><p className="wb-supporting">Your original content is unchanged. Review the intended meaning and edit only if needed.</p><ul>{issues.map(issue=><li key={issue}>{issue}</li>)}</ul>{onSaveMeaning&&<button type="button" className="text-button" onClick={beginEditing}>Choose my meaning</button>}</ReferenceSection>}
  {closeAlert&&blockClose&&<p role="alert">Save or cancel your entry edit before closing.</p>}
- {result && <DictionaryReferenceContent key={word} result={collection?.explanation_language==='en'?{...result,chinese:[],examples:result.examples.map(example=>({...example,translation:''}))}:result} word={word} savedMeaning={meaning} savedExample={!trail.length?example:undefined} visibleExample={visibleExample}/>}
+ <DictionaryReferenceContent key={word} result={result&&collection?.explanation_language==='en'?{...result,chinese:[],examples:result.examples.map(example=>({...example,translation:''}))}:result} word={word} exploration={exploration} savedMeaning={meaning} savedExample={!trail.length?example:undefined} visibleExample={visibleExample}/>
  {collection&&!englishReference&&<ReferenceSection label="Definitions / Other meanings" lazy><CollectionReference key={collection.target_language + ":" + word} word={word} language={collection.target_language}/></ReferenceSection>}
+ {!trail.length&&issues.length>0&&<ReferenceSection label="Check saved learning content"><p className="wb-supporting">Your original content is unchanged. Review the intended meaning and edit only if needed.</p><ul>{issues.map(issue=><li key={issue}>{issue}</li>)}</ul>{onSaveMeaning&&<button type="button" className="text-button" onClick={beginEditing}>Choose my meaning</button>}</ReferenceSection>}
  {englishReference&&<>
  <ReferenceSection label="Real-world examples" lazy unmountOnClose><VideoContextSection key={"video:"+word} word={word} /></ReferenceSection>
  </>}

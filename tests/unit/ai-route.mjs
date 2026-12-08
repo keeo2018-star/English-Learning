@@ -5,7 +5,10 @@ const provider=await compile('../../src/lib/ai-provider.ts',{'./bilingual-contra
 const stub='data:text/javascript,'+encodeURIComponent('export function createClient(){return globalThis.__notedAiClientTest;}');
 const enrichment=new URL('../../src/lib/dictionary-enrichment.ts',import.meta.url).href;
 const enrichProvider=await compile('../../src/lib/dictionary-enrichment-provider.ts',{'./ai-provider':provider,'./dictionary-enrichment':enrichment});
+const comparison=new URL('../../src/lib/word-comparison.ts',import.meta.url).href;
+const comparisonProvider=await compile('../../src/lib/word-comparison-provider.ts',{'./ai-provider':provider,'./dictionary-enrichment-provider':enrichProvider,'./word-comparison':comparison});
 const route=await import(await compile('../../src/app/api/ai-dictionary/route.ts',{
+ '@/lib/word-comparison':comparison,'@/lib/word-comparison-provider':comparisonProvider,
  '@supabase/supabase-js':stub,'@/lib/ai-provider':provider,'@/lib/bilingual-contract':contract,
  '@/lib/collections':new URL('../../src/lib/collections.ts',import.meta.url).href,
  '@/lib/dictionary-enrichment':enrichment,'@/lib/dictionary-enrichment-provider':enrichProvider,
@@ -92,4 +95,37 @@ test('Dictionary enrichment reuses owner quota, caches validated structured outp
    if(value===undefined)delete process.env[key];else process.env[key]=value;
   }
  }
+});
+
+test('comparison route reuses owner cache/quota, validates exact terms and never regenerates a cache read',async()=>{
+ const old={fetch:globalThis.fetch,key:process.env.GEMINI_API_KEY,flag:process.env.GEMINI_FREE_TIER_ENABLED};
+ let cached=null,modelCalls=0,status='reserved',auth=true,invalid=false,fail=0;const hashes=[];
+ const builder={select(){return this;},eq(){return this;},gt(){return this;},maybeSingle(){return Promise.resolve({data:{payload:cached}});}};
+ globalThis.__notedAiClientTest={auth:{getUser:async()=>({data:{user:auth?{id:'owner'}:null}})},from:()=>builder,rpc:async(name,args)=>{
+  if(name==='noted_ai_reserve'){hashes.push(args.p_hash);return{data:{status:cached?'cached':status,payload:cached,lease:'lease'}};}
+  if(name==='noted_ai_finish'){cached=args.p_payload;return{data:true};}
+  if(name==='noted_ai_fail')fail++;
+  return{data:true};
+ }};
+ globalThis.fetch=async(url,options)=>{
+  modelCalls++;const payload=JSON.parse(options.body),input=JSON.parse(payload.contents[0].parts[0].text);
+  assert.deepEqual(input.terms,['awkward','embarrassed']);assert.equal(input.meaning,'尴尬，不自在');assert.equal(input.privateNote,undefined);
+  assert.deepEqual(payload.generationConfig.responseSchema.properties.compared_terms.items.properties.term.enum,input.terms);
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({compared_terms:[{term:invalid?'clumsy':'awkward',meaning:'令人不自在'},{term:'embarrassed',meaning:'窘迫'}],key_difference:'前者侧重场面，后者侧重个人反应。'})}]}}]});
+ };
+ const post=(extra={})=>route.POST(new Request('https://noted.test/api/ai-dictionary',{method:'POST',headers:{Authorization:'Bearer test'},body:JSON.stringify({mode:'comparison',consent:true,word:'awkward',terms:['awkward','embarrassed'],target:'en',explanation:'zh-CN',meaning:'尴尬，不自在',privateNote:'PRIVATE',...extra})}));
+ try{
+  process.env.GEMINI_API_KEY='test-only';process.env.GEMINI_FREE_TIER_ENABLED='true';
+  assert.equal((await post({terms:['awkward','awkward']})).status,400);assert.equal(modelCalls,0);
+  auth=false;assert.equal((await post()).status,503);assert.equal(modelCalls,0);auth=true;
+  assert.equal((await post({mode:'comparison-cache',consent:false})).status,200);assert.equal(modelCalls,0);assert.equal(hashes.length,0);
+  status='limited';assert.equal((await post()).status,429);assert.equal(modelCalls,0);
+  status='pending';assert.equal((await post()).status,202);assert.equal(modelCalls,0);
+  status='reserved';assert.equal((await post()).status,200);assert.equal(modelCalls,1);
+  assert.equal((await post()).status,200);assert.equal(modelCalls,1);assert.equal(new Set(hashes).size,1);
+  delete process.env.GEMINI_FREE_TIER_ENABLED;
+  assert.equal((await post()).status,503);const hit=await(await post({mode:'comparison-cache',consent:false})).json();assert.equal(hit.result.compared_terms.length,2);assert.equal(modelCalls,1);
+  process.env.GEMINI_FREE_TIER_ENABLED='true';cached=null;invalid=true;
+  assert.equal((await post()).status,503);assert.equal(fail,1);
+ }finally{globalThis.fetch=old.fetch;delete globalThis.__notedAiClientTest;for(const [key,value] of Object.entries({GEMINI_API_KEY:old.key,GEMINI_FREE_TIER_ENABLED:old.flag})){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

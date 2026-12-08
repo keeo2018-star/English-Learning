@@ -53,3 +53,18 @@ export async function cachedEnrichment(input:import('./dictionary-enrichment').E
   const {parseEnrichment}=await import('./dictionary-enrichment');
   return data.result?parseEnrichment(data.result,input):null;
 }
+
+// Owner-scoped structured comparisons reuse the existing authenticated AI route,
+// quota and persistent cache. Legacy learning-note caches remain untouched.
+const comparisonCache=new Map<string,import('./word-comparison').WordComparison>();
+export async function wordComparison(input:import('./word-comparison').ComparisonInput,signal:AbortSignal,cacheOnly=false){
+ const h=await headers(),key=JSON.stringify([h.Authorization||'signed-out',input]),hit=comparisonCache.get(key);
+ if(hit)return hit;
+ const response=await fetch('/api/ai-dictionary',{method:'POST',headers:h,signal:AbortSignal.any([signal,AbortSignal.timeout(cacheOnly?8000:23000)]),body:JSON.stringify({mode:cacheOnly?'comparison-cache':'comparison',consent:!cacheOnly,...input})});
+ const data=await response.json();
+ if(!response.ok)throw responseError(response.status,data.message,data.reason);
+ if(!data.result){if(cacheOnly)return null;throw responseError(response.status,data.message,'empty');}
+ const {parseComparison}=await import('./word-comparison'),result=parseComparison(data.result,input);
+ if(comparisonCache.size>=100)comparisonCache.delete(comparisonCache.keys().next().value!);
+ comparisonCache.set(key,result);return result;
+}

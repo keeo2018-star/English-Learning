@@ -7,7 +7,7 @@ import {LearningNotes,type useLearningNotes} from './learning-notes';
 import styles from './dictionary.module.css';
 
 const glossKey=(text:string)=>text.normalize('NFKC').replace(/[\s。.;；,，、]+/gu,'').toLowerCase();
-export function AiMeaningPanel({state,meaning='',target,explanation,comparisons=true}:{state:ReturnType<typeof useLearningNotes>;meaning?:string;target:string;explanation:string;comparisons?:boolean}){
+export function AiMeaningPanel({state,meaning='',target,explanation}:{state:ReturnType<typeof useLearningNotes>;meaning?:string;target:string;explanation:string}){
  const [expanded,setExpanded]=useState(false),id=useId();
  const {notes,status,error,busy}=state;
  const cached=!!notes,checking=(!status||!state.cacheReady)&&!cached,unavailable=status?.available===false&&!cached;
@@ -35,7 +35,7 @@ export function AiMeaningPanel({state,meaning='',target,explanation,comparisons=
      {!sameMeaning(sense.meaning)&&<p lang={explanation} className="wb-learning-content"><strong>{sense.meaning}</strong></p>}
      <p lang={explanation}>{sense.context}</p>
     </div>; }):notes.aiMeaning&&!sameMeaning(notes.aiMeaning)&&<p lang={explanation} className="wb-learning-content">{notes.aiMeaning}</p>}
-   </section>}<LearningNotes notes={notes} comparisons={comparisons||(!notes.aiMeaning&&!notes.senses?.length&&!notes.usage&&!notes.collocations.length&&!notes.contexts.length&&!notes.usageExample)}/></>}
+   </section>}<LearningNotes notes={notes}/></>}
    {!notes&&!busy&&!checking&&!unavailable&&!error&&<p className={styles.status}>No cached explanation. Generate only when you need it.</p>}
    {!notes&&!unavailable&&!busy&&<small className={styles.credit}>Generation sends this entry and learning settings to Gemini.</small>}
   </div>

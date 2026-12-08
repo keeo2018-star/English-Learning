@@ -2,7 +2,7 @@
 import {selectExample} from '@/lib/example-quality';
 import {ImeInput} from '@/components/ui/ime-field';
 import {imeBlocksSubmit} from '@/lib/ime';
-import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {vocabularyKey,componentOnly,relatedQuery,relatedSenseMatches,relatedMeaning,relatedPreview,type RelatedTerm} from '@/lib/related-words';
 import {dictionaryReference} from '@/lib/dictionary-client';
 import {Button} from '@/components/ui/button';
@@ -17,9 +17,9 @@ async function information(term:string){
  const info={meaning:d.chinese.find(x=>typeof x==='string'&&/[\u3400-\u9fff]/u.test(x))||'',example:'',examples:d.examples,chinese:d.chinese,english:d.english.map(x=>x.definition)};
  if(meanings.size>=150)meanings.delete(meanings.keys().next().value!);meanings.set(key,info);return info;
 }
-export function RelatedWords({word,meaning='',synonyms,onOpen,onSave,savedWords=[],referenceReady,comparison}:{comparison?:ReactNode;word:string;meaning?:string;synonyms:string[];onOpen:(word:string)=>void;onSave?:(input:RelatedInput)=>Promise<void>;savedWords?:string[];referenceReady:boolean}){
- const [items,setItems]=useState<RelatedTerm[]>([]),[phase,setPhase]=useState<'loading'|'ready'|'error'>('loading'),[attempt,setAttempt]=useState(0),[limit,setLimit]=useState(2),[accepted,setAccepted]=useState<RelatedTerm[]>([]),[checked,setChecked]=useState(false),[hasMore,setHasMore]=useState(false),[checking,setChecking]=useState(false),[translations,setTranslations]=useState<Record<string,string>>({}),[saving,setSaving]=useState<string[]>([]),[saved,setSaved]=useState<string[]>([]),[message,setMessage]=useState(''),[needsMeaning,setNeedsMeaning]=useState(''),[custom,setCustom]=useState('');
- const inFlight=useRef(new Set<string>()),alive=useRef(true),section=useRef<HTMLElement|null>(null),[visible,setVisible]=useState(false),[compareOpen,setCompareOpen]=useState(false);
+export function RelatedWords({word,meaning='',synonyms,onOpen,onSave,savedWords=[],referenceReady,onCandidates}:{onCandidates?:(terms:string[])=>void;word:string;meaning?:string;synonyms:string[];onOpen:(word:string)=>void;onSave?:(input:RelatedInput)=>Promise<void>;savedWords?:string[];referenceReady:boolean}){
+ const [items,setItems]=useState<RelatedTerm[]>([]),[phase,setPhase]=useState<'loading'|'ready'|'error'>('loading'),[attempt,setAttempt]=useState(0),[limit,setLimit]=useState(4),[accepted,setAccepted]=useState<RelatedTerm[]>([]),[checked,setChecked]=useState(false),[hasMore,setHasMore]=useState(false),[checking,setChecking]=useState(false),[translations,setTranslations]=useState<Record<string,string>>({}),[saving,setSaving]=useState<string[]>([]),[saved,setSaved]=useState<string[]>([]),[message,setMessage]=useState(''),[needsMeaning,setNeedsMeaning]=useState(''),[custom,setCustom]=useState('');
+ const inFlight=useRef(new Set<string>()),alive=useRef(true),section=useRef<HTMLElement|null>(null),[visible,setVisible]=useState(false);
  const scope=word+'\0'+meaning,scopeRef=useRef(scope);
  const known=useMemo(()=>new Set([...savedWords,...saved].map(vocabularyKey)),[savedWords,saved]);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
@@ -52,21 +52,21 @@ export function RelatedWords({word,meaning='',synonyms,onOpen,onSave,savedWords=
     complete++;
    }
   };
-  void Promise.all([worker(),worker()]).then(()=>{clearTimeout(timer);if(!cancelled){publish([...found.entries()].sort((a,b)=>a[0]-b[0]).slice(0,limit).map(([,item])=>item));setHasMore(complete<all.length||found.size>limit);setChecked(true);setChecking(false);}});
+  void Promise.all([worker(),worker()]).then(()=>{clearTimeout(timer);if(!cancelled){publish([...found.entries()].sort((a,b)=>a[0]-b[0]).slice(0,limit).map(([,item])=>item));setHasMore(limit<6&&(complete<all.length||found.size>limit));setChecked(true);setChecking(false);}});
   return()=>{cancelled=true;clearTimeout(timer);};
  },[all,limit,meaning,scope,visible,phase]);
+ useEffect(()=>{onCandidates?.(accepted.filter(item=>item.relation==='synonym'||item.relation==='antonym').map(item=>item.word));},[accepted,onCandidates]);
  async function save(term:string){const key=vocabularyKey(term);if(!onSave||known.has(key)||inFlight.current.has(key))return;inFlight.current.add(key);setSaving(x=>[...x,key]);setMessage('');try{let info=meanings.get(key);if(!info){try{info=await information(term);}catch{/* Never invent a translation. */}}if(!alive.current)return;await onSave({word:term,meaning:needsMeaning===term?custom.trim():translations[key]||info?.meaning||'',example:info?selectExample(term,needsMeaning===term?custom.trim():translations[key]||info.meaning,info.examples):'',item_type:/\s/.test(term)?'expression':'word'});if(alive.current){setSaved(x=>[...x,term]);setNeedsMeaning('');setCustom('');}}catch(e){if(alive.current){const msg=e instanceof Error?e.message:'Could not save. Try again.';setMessage(msg);if(/meaning|23514/i.test(msg)){setNeedsMeaning(term);if(needsMeaning!==term)setCustom('');}}}finally{inFlight.current.delete(key);if(alive.current)setSaving(x=>x.filter(t=>t!==key))}}
- return <section ref={section} className={styles.related} aria-label="Related Words"><div className={styles.relatedHeader}><h3>Related Words</h3>{comparison&&<Button variant="ghost" size="small" compactSurface aria-expanded={compareOpen} onClick={()=>setCompareOpen(value=>!value)}>Compare meanings</Button>}</div>
-  {compareOpen&&comparison}
-  {phase==='ready'&&checked&&!accepted.length&&<p className={styles.status}>No reliable connections for this meaning yet.</p>}
+ return <section ref={section} className={styles.related} aria-label="Related Words"><div className={styles.relatedHeader}><h3>Related Words</h3></div>
+  {phase==='ready'&&checked&&!accepted.length&&<p className={styles.status}>No dictionary-based connections for this meaning yet.</p>}
   {(!accepted.length&&(phase==='loading'||checking||!checked))&&phase!=='error'&&<p className={styles.status} role="status">Loading connections…</p>}
   {phase==='error'&&<p className="wb-ui-text">Connections are unavailable. <button type="button" className="text-button" onClick={()=>{setPhase('loading');setAttempt(x=>x+1)}}>Try related words again</button></p>}
   <div className={styles.relatedGrid}>{accepted.map(item=>{const key=vocabularyKey(item.word),isSaved=known.has(key),relation={synonym:'Synonym',antonym:'Contrasting term',related:'Related concept',family:'Word family'}[item.relation||'related'];return <article className={styles.relatedItem} key={key} data-related-card>
    <button type="button" className={styles.relatedTerm} aria-label={'Open '+item.word} onClick={()=>onOpen(item.word)}><strong data-long={Array.from(item.word).length>24||undefined} className="wb-learning-content">{item.word}</strong><span className={styles.relation}>{relation}</span>{translations[key]&&<small lang="zh">{relatedPreview(translations[key])}</small>}</button>
    {onSave&&<div className={styles.relatedSave}><IconButton icon={isSaved?'check':'add'} label={(isSaved?'Saved ':'Save ')+item.word} aria-busy={saving.includes(key)} disabled={isSaved||saving.includes(key)} onClick={()=>void save(item.word)}/>{isSaved&&<small aria-hidden="true">Saved</small>}</div>}
   </article>})}</div>
-  {hasMore&&<Button variant="ghost" size="small" compactSurface className={styles.explore} disabled={checking} aria-busy={checking} onClick={()=>setLimit(n=>n+2)}>{checking?'Finding more…':'Explore more'}</Button>}
-  {checked&&!checking&&!hasMore&&limit>2&&accepted.length<=limit-2&&<p role="status" className="wb-ui-text">No more relevant connections found.</p>}
+  {hasMore&&<Button variant="ghost" size="small" compactSurface className={styles.explore} disabled={checking} aria-busy={checking} onClick={()=>setLimit(n=>Math.min(6,n+2))}>{checking?'Finding more…':'Explore more'}</Button>}
+  {checked&&!checking&&!hasMore&&limit>4&&accepted.length<=limit-2&&<p role="status" className="wb-ui-text">No more relevant connections found.</p>}
   {needsMeaning&&<form className={styles.relatedMeaning} onSubmit={e=>{e.preventDefault();if(!imeBlocksSubmit(e.currentTarget,e.timeStamp))void save(needsMeaning)}}><label>Meaning for {needsMeaning}<ImeInput lang="zh-Hans" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label="Meaning for related word" value={custom} onValueChange={setCustom} maxLength={2000} required/></label><button disabled={saving.includes(vocabularyKey(needsMeaning))}>Save with meaning</button></form>}
   {message&&<p role="status">{message}</p>}
   {!!accepted.length&&<p className={styles.credit}>Lexical connections via Datamuse / dictionary. Meanings via UAPI when available.</p>}

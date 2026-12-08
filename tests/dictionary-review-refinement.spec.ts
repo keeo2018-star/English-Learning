@@ -34,6 +34,7 @@ async function setup(page: Page) {
   await page.route('**/api/ai-dictionary', route => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { available: true } });
     const input = route.request().postDataJSON();
+    if (input.mode === 'comparison-cache') return route.fulfill({json:{result:null}});
     if (input.mode === 'enrichment-cache') cacheReads++;
     else generation++;
     return route.fulfill({ json: { available: true, result: notes(input.q, input.q === 'incisive') } });
@@ -71,7 +72,7 @@ for (const width of [320, 390, 1440]) {
     await expect(mine).toBeVisible();
     expect(await aiMeaning.evaluate(node => node.compareDocumentPosition(document.querySelector('dialog aside h3')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
     await expect(sheet.getByText('Clearly expressed and accurate', { exact: true })).toBeVisible();
-    await sheet.locator('summary').filter({hasText:'Compare meanings'}).click();
+    await sheet.getByRole('button',{name:'Compare meanings',exact:true}).click();
     await expect(sheet.getByText(/Exact and precise both mean accurate/)).toBeVisible();
     expect(await sheet.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
     if (photos) await page.screenshot({ path: `${photos}/after-${browserName}-dictionary-${width}.png` });

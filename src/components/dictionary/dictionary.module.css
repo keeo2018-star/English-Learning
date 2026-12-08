@@ -177,3 +177,38 @@
 @container (max-width:300px) { .relatedGrid { grid-template-columns:minmax(0,1fr); } }
 @container (min-width:301px) { .relatedItem:has(strong[data-long]) { grid-column:1/-1; } }
 .aiPanelTools :global(.wb-button[data-button-variant="ai"]) { inline-size:auto;max-inline-size:100%; }
+
+/* Exploration is secondary to personal meaning and the primary example. */
+.related {
+  margin-block:var(--wb-example-pair-gap);padding:var(--wb-space-3);
+  background:color-mix(in srgb,var(--wb-lavender) 20%,var(--wb-offwhite));
+}
+.relatedItem { background:var(--wb-offwhite); }
+@container (max-width:276px) { .relatedGrid { grid-template-columns:minmax(0,1fr); } }
+@container (min-width:277px) { .relatedGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.compareWords { container-type:inline-size;min-width:0;margin-block:var(--wb-example-pair-gap); }
+.compareHeader { display:flex;align-items:center;justify-content:space-between;gap:var(--wb-space-2);flex-wrap:wrap; }
+.compareHeader h3 { margin:0;font-size:var(--wb-size-small);letter-spacing:normal; }
+.compareHeader button { font-size:var(--wb-size-meta); }
+.compareHeader button[aria-expanded="true"] svg { transform:rotate(180deg); }
+.compareWords :is(p,dl,dd,h4) { margin:0;line-height:var(--wb-reading-line-height);overflow-wrap:anywhere; }
+.comparisonContent { display:grid;gap:var(--wb-space-3);min-width:0;margin-block-start:var(--wb-space-2); }
+.comparisonContent > .credit,.comparisonTerms { color:#65655e;font-size:var(--wb-size-meta); }
+.comparisonGrid { display:grid;grid-template-columns:minmax(0,1fr);gap:var(--wb-space-3); }
+.comparisonCard { display:grid;align-content:start;min-width:0;gap:var(--wb-space-2);padding:var(--wb-space-3);border:1px solid #d3d0c8;border-radius:var(--wb-radius-small);background:var(--wb-offwhite); }
+.comparisonCard h4 { font-size:1.125rem;letter-spacing:normal; }
+.comparisonMeaning { font-size:var(--wb-size-small); }
+.comparisonCard dl { display:grid;gap:var(--wb-space-2);font-size:var(--wb-size-small); }
+.comparisonCard dt { font-size:var(--wb-size-meta);color:#65655e; }
+.keyDifference { display:grid;gap:var(--wb-space-2);min-width:0;padding:var(--wb-space-3);border-radius:var(--wb-radius-small);background:color-mix(in srgb,var(--wb-acid) 12%,var(--wb-offwhite));font-size:var(--wb-size-small); }
+.keyDifference h4 { font-size:var(--wb-size-small); }
+.comparisonContent > :global(.wb-disclosure) { margin:0; }
+.comparisonExample + .comparisonExample { margin-block-start:var(--wb-space-3); }
+.comparisonExample { display:grid;gap:var(--wb-space-2);font-size:var(--wb-size-small); }
+.compareWords .updateComparison { margin-block-start:var(--wb-space-2);font-size:var(--wb-size-meta); }
+@container (min-width:520px) { .comparisonGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Give vocabulary the full card width; the save target has its own row. */
+.relatedItem { grid-template-columns:minmax(0,1fr);gap:0; }
+.relatedSave { display:flex;align-items:center;justify-content:flex-end;gap:var(--wb-space-1);min-height:var(--wb-touch); }
+.relatedSave small { order:-1; }
+.relatedTerm { gap:2px; }
