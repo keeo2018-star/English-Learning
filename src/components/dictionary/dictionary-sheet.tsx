@@ -1,4 +1,5 @@
 "use client";
+import {useConnections} from './use-connections';
 import {QuickTranslationProvider,QuickTranslationScope,QuickTranslationAction,useQuickTranslation,type QuickScope} from '@/components/quick-translation/quick-translation';
 import {VisibleReferenceExample} from '@/components/learning/reference-reading';
 import {Disclosure} from '@/components/ui/disclosure';
@@ -6,7 +7,7 @@ import {ReferenceSection} from './reference-section';
 import {contentIssues,primaryMeaning} from '@/lib/learning-quality';
 import { Button } from '@/components/ui/button';
 import { useInputModality } from '@/components/ui/use-input-modality';
-import {isOriginalEnglish,type LearningCollection} from '@/lib/collections';
+import {type LearningCollection} from '@/lib/collections';
 import {CollectionReference} from './collection-reference';
 import {ImeTextarea} from '@/components/ui/ime-field';
 import {imeBlocksSubmit,formIsComposing} from '@/lib/ime';
@@ -131,14 +132,16 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
     const notesInput=useMemo(()=>notesReady?{word,target,explanation,level,partOfSpeech,meaning:sense}:null,
       [notesReady,word,target,explanation,level,partOfSpeech,sense]);
     const learningNotes=useLearningNotes(notesInput);
+    const connectionsInput=useMemo(()=>notesInput?{...notesInput,meaning:meaning.trim().slice(0,400)||notesInput.meaning,partOfSpeech:learningNotes.notes?.senses?.[0]?.partOfSpeech||notesInput.partOfSpeech,selectedSense:primaryMeaning(notesInput.meaning||learningNotes.notes?.senses?.[0]?.meaning||learningNotes.notes?.aiMeaning||'',180),example:((!trail.length?example:undefined)||learningNotes.notes?.usageExample||'').slice(0,400)}:null,[notesInput,learningNotes.notes,example,trail.length,meaning]);
+    const connections=useConnections(connectionsInput,learningNotes.cacheReady,learningNotes.status);
     const grammar=referenceSense(result,word,meaning);
     const sensePronunciation=target==='en'?pronunciationSense(word,grammar):null;
     const [relatedCandidates,setRelatedCandidates]=useState<{word:string;meaning:string;terms:string[]}|null>(null);
     const receiveCandidates=useCallback((terms:string[])=>setRelatedCandidates({word,meaning,terms}),[word,meaning]);
     const candidates=useMemo(()=>relatedCandidates?.word===word&&relatedCandidates.meaning===meaning?relatedCandidates.terms:[],[relatedCandidates,word,meaning]);
     const exploration=<>
-      {isOriginalEnglish(collection)&&<RelatedWords referenceReady={!!result||!!error} key={'related:'+word+meaning} word={word} meaning={!trail.length?meaning.trim()||result?.chinese[0]||'':result?.chinese[0]||''} synonyms={result?.synonyms||[]} onOpen={navigate} onSave={onRelatedSave} savedWords={savedWords} onCandidates={receiveCandidates}/>}
-      <CompareWords key={JSON.stringify([word,collection?.id,sense])} input={notesInput} state={learningNotes} candidates={candidates}/>
+      {<RelatedWords connections={connections} target={target} explanation={explanation} referenceReady={notesReady} key={JSON.stringify(['related',word,meaning,target,explanation,collection?.id])} word={word} meaning={!trail.length?meaning.trim()||result?.chinese[0]||'':result?.chinese[0]||''} synonyms={result?.synonyms||[]} onOpen={navigate} onSave={onRelatedSave} savedWords={savedWords} onCandidates={receiveCandidates}/>}
+      <CompareWords connections={connections} key={JSON.stringify([word,collection?.id,sense])} input={notesInput} state={learningNotes} candidates={candidates}/>
     </>;
     const savedMeaning=meaning.trim();
     const compactMeaning=Array.from(savedMeaning).length>180?primaryMeaning(savedMeaning,150):savedMeaning;

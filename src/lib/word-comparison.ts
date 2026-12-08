@@ -2,7 +2,7 @@ import {containsItem} from './example-quality';
 import {conflictingSense} from './learning-quality';
 import type {DictionaryEnrichment,EnrichmentInput} from './dictionary-enrichment';
 export type ComparisonInput=EnrichmentInput&{terms:string[]};
-export type ComparedTerm={term:string;meaning:string;tone?:string;when_to_use?:string;example?:string;legacyNote?:string};
+export type ComparedTerm={term:string;meaning:string;short_meaning?:string;tone_or_register?:string;contrast_example?:string;tone?:string;when_to_use?:string;example?:string;legacyNote?:string};
 export type WordComparison={compared_terms:ComparedTerm[];key_difference?:string;legacy?:boolean};
 export const comparisonKey=(text:string)=>text.normalize('NFKC').replace(/[’‘]/g,"'").trim().replace(/\s+/gu,' ').toLocaleLowerCase();
 function plain(value:unknown,max:number){return typeof value==='string'&&value.length<=max&&!/[<>\x00-\x1f]|https?:\/\//i.test(value)?value.trim():'';}
@@ -24,13 +24,13 @@ export function parseComparison(raw:unknown,input:ComparisonInput):WordCompariso
  const explanation=(raw:unknown,max:number)=>{const text=plain(raw,max);return (input.explanation==='zh-CN'?/\p{Script=Han}/u:/\p{Script=Latin}/u).test(text)&&(input.explanation!=='en'||!/\p{Script=Han}/u.test(text))?text:'';};
  const seen=new Set<string>();
  const terms=rows.map(raw=>{
-  const item=record(raw),key=comparisonKey(plain(item.term,120)),term=requested.find(term=>comparisonKey(term)===key),meaning=explanation(item.meaning,180);
+  const item=record(raw),key=comparisonKey(plain(item.term,120)),term=requested.find(term=>comparisonKey(term)===key),meaning=explanation(item.short_meaning??item.meaning,180);
   if(!term||seen.has(key)||!meaning)throw Error('AI returned an unrelated, duplicate or incomplete term.');
   seen.add(key);
-  const tone=explanation(item.tone,100),when_to_use=explanation(item.when_to_use,260),example=plain(item.example,300);
+  const tone=explanation(item.tone_or_register??item.tone,100),when_to_use=explanation(item.when_to_use,260),example=plain(item.contrast_example??item.example,300);
   // Example is optional, but never display a sentence for a different term.
   const validExample=example&&(input.target==='zh-CN'?/\p{Script=Han}/u:/\p{Script=Latin}/u).test(example)&&(input.target==='zh-CN'?comparisonKey(example).includes(key):containsItem(example,term));
-  return {term,meaning,...(tone?{tone}:{}),...(when_to_use?{when_to_use}:{}),...(validExample?{example}:{})};
+  return {term,meaning,short_meaning:meaning,...(tone?{tone,tone_or_register:tone}:{}),...(when_to_use?{when_to_use}:{}),...(validExample?{example,contrast_example:example}:{})};
  });
  const primary=terms.find(term=>comparisonKey(term.term)===comparisonKey(input.word));
  if(primary&&conflictingSense(input.meaning||'',primary.meaning))throw Error('AI returned a conflicting sense for the current entry.');

@@ -68,3 +68,14 @@ export async function wordComparison(input:import('./word-comparison').Compariso
  if(comparisonCache.size>=100)comparisonCache.delete(comparisonCache.keys().next().value!);
  comparisonCache.set(key,result);return result;
 }
+
+const connectionsCache=new Map<string,import('./vocabulary-connections').VocabularyConnections>();
+export async function vocabularyConnections(input:import('./vocabulary-connections').ConnectionInput,signal:AbortSignal,cacheOnly=false){
+ const h=await headers(),key=JSON.stringify([h.Authorization||'signed-out',input]),hit=connectionsCache.get(key);
+ if(hit)return hit;
+ const response=await fetch('/api/ai-dictionary',{method:'POST',headers:h,signal:AbortSignal.any([signal,AbortSignal.timeout(cacheOnly?8000:23000)]),body:JSON.stringify({mode:cacheOnly?'connections-cache':'connections',consent:!cacheOnly,...input})});
+ const data=await response.json();if(!response.ok)throw responseError(response.status,data.message,data.reason);
+ if(!data.result){if(cacheOnly)return null;throw responseError(response.status,data.message,'empty');}
+ const {parseConnections}=await import('./vocabulary-connections'),result=parseConnections(data.result,input);
+ if(connectionsCache.size>=100)connectionsCache.delete(connectionsCache.keys().next().value!);connectionsCache.set(key,result);return result;
+}

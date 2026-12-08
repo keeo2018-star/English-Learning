@@ -225,3 +225,11 @@
 .collocations dd { color:#55554e;font-size:var(--wb-size-small); }
 .contextTags { display:flex;flex-wrap:wrap;gap:4px 8px;padding:0;list-style:none; }
 .contextTags li { min-width:0;padding:2px 8px;border-radius:var(--wb-radius-small);background:var(--wb-grey);font-size:var(--wb-size-meta); }
+
+.comparisonPicker { display:grid;gap:8px;min-width:0;margin:12px 0;padding:0;border:0; }
+.comparisonPicker legend { margin-bottom:8px;font-size:var(--wb-size-meta);color:#65655e; }
+.comparisonPicker label { display:flex;align-items:flex-start;gap:8px;min-height:44px;min-width:0;cursor:pointer; }
+.comparisonPicker input { flex:none;width:20px;height:20px;margin:4px 0;accent-color:var(--wb-black); }
+.comparisonPicker label span { display:grid;gap:4px;min-width:0;overflow-wrap:anywhere; }
+.comparisonPicker strong { font-size:var(--wb-size-small);font-weight:600; }
+.comparisonPicker small { font-size:var(--wb-size-meta);line-height:1.5;color:#65655e; }

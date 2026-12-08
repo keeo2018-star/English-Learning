@@ -7,7 +7,10 @@ const enrichment=new URL('../../src/lib/dictionary-enrichment.ts',import.meta.ur
 const enrichProvider=await compile('../../src/lib/dictionary-enrichment-provider.ts',{'./ai-provider':provider,'./dictionary-enrichment':enrichment});
 const comparison=new URL('../../src/lib/word-comparison.ts',import.meta.url).href;
 const comparisonProvider=await compile('../../src/lib/word-comparison-provider.ts',{'./ai-provider':provider,'./dictionary-enrichment-provider':enrichProvider,'./word-comparison':comparison});
+const connections=new URL('../../src/lib/vocabulary-connections.ts',import.meta.url).href;
+const connectionsProvider=await compile('../../src/lib/vocabulary-connections-provider.ts',{'./ai-provider':provider,'./dictionary-enrichment-provider':enrichProvider,'./vocabulary-connections':connections});
 const route=await import(await compile('../../src/app/api/ai-dictionary/route.ts',{
+ '@/lib/vocabulary-connections':connections,'@/lib/vocabulary-connections-provider':connectionsProvider,
  '@/lib/word-comparison':comparison,'@/lib/word-comparison-provider':comparisonProvider,
  '@supabase/supabase-js':stub,'@/lib/ai-provider':provider,'@/lib/bilingual-contract':contract,
  '@/lib/collections':new URL('../../src/lib/collections.ts',import.meta.url).href,
@@ -128,4 +131,26 @@ test('comparison route reuses owner cache/quota, validates exact terms and never
   process.env.GEMINI_FREE_TIER_ENABLED='true';cached=null;invalid=true;
   assert.equal((await post()).status,503);assert.equal(fail,1);
  }finally{globalThis.fetch=old.fetch;delete globalThis.__notedAiClientTest;for(const [key,value] of Object.entries({GEMINI_API_KEY:old.key,GEMINI_FREE_TIER_ENABLED:old.flag})){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+});
+
+test('connections route authenticates, shares persistent caps/cache and isolates sense/language keys',async()=>{
+ const old={fetch:globalThis.fetch,key:process.env.GEMINI_API_KEY,flag:process.env.GEMINI_FREE_TIER_ENABLED};
+ const cache=new Map(),hashes=[];let readHash='',calls=0,auth=true,status='reserved',invalid=false,failed=0;
+ const builder={select(){return this;},eq(column,value){if(column==='query_hash')readHash=value;return this;},gt(){return this;},maybeSingle(){return Promise.resolve({data:{payload:cache.get(readHash)}});}};
+ globalThis.__notedAiClientTest={auth:{getUser:async()=>({data:{user:auth?{id:'owner'}:null}})},from:()=>builder,rpc:async(name,args)=>{
+  if(name==='noted_ai_reserve'){hashes.push(args.p_hash);return{data:cache.has(args.p_hash)?{status:'cached',payload:cache.get(args.p_hash)}:{status,lease:'lease'}};}
+  if(name==='noted_ai_finish'){cache.set(args.p_hash,args.p_payload);return{data:true};}if(name==='noted_ai_fail')failed++;return{data:true};
+ }};
+ globalThis.fetch=async(url,options)=>{calls++;assert.match(String(url),/^https:\/\/generativelanguage.googleapis.com/);const payload=JSON.parse(options.body),input=JSON.parse(payload.contents[0].parts[0].text);assert.equal(input.privateNote,undefined);assert.equal(input.example,'The dispute lasted for years.');assert.match(payload.systemInstruction.parts[0].text,/complete current expression/);return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({word:invalid?'unrelated':input.word,target:input.target,explanationLanguage:input.explanation,selected_sense:input.selectedSense,candidates:[{term:'disagreement',short_meaning:'意见分歧',reason:'表示对同一问题意见不同。',relation:'similar',comparable:true,item_type:'word'}]})}]}}]});};
+ const post=(extra={})=>route.POST(new Request('https://noted.test/api/ai-dictionary',{method:'POST',headers:{Authorization:'Bearer test'},body:JSON.stringify({mode:'connections',consent:true,word:'dispute',meaning:'争议',selectedSense:'争议',example:'The dispute lasted for years.',target:'en',explanation:'zh-CN',partOfSpeech:'noun',level:'B1',privateNote:'PRIVATE',...extra})}));
+ try{
+  process.env.GEMINI_API_KEY='test-only';process.env.GEMINI_FREE_TIER_ENABLED='true';
+  auth=false;assert.equal((await post()).status,503);assert.equal(calls,0);auth=true;
+  assert.equal((await post({consent:false})).status,400);assert.equal((await post({mode:'connections-cache',consent:false})).status,200);assert.equal(calls,0);assert.equal(hashes.length,0);
+  status='limited';assert.equal((await post()).status,429);status='pending';assert.equal((await post()).status,202);assert.equal(calls,0);
+  status='reserved';const result=await(await post()).json();assert.equal(result.result.candidates[0].term,'disagreement');assert.equal(calls,1);
+  await post();assert.equal(calls,1);assert.equal(new Set(hashes).size,1);
+  delete process.env.GEMINI_FREE_TIER_ENABLED;const hit=await(await post({mode:'connections-cache',consent:false})).json();assert.equal(hit.result.candidates.length,1);assert.equal(calls,1);assert.equal((await post()).status,503);
+  process.env.GEMINI_FREE_TIER_ENABLED='true';invalid=true;assert.equal((await post({selectedSense:'争论'})).status,503);assert.equal(failed,1);assert.notEqual(hashes.at(-1),hashes[0]);assert.equal(cache.size,1);
+ }finally{globalThis.fetch=old.fetch;delete globalThis.__notedAiClientTest;for(const [key,value]of Object.entries({GEMINI_API_KEY:old.key,GEMINI_FREE_TIER_ENABLED:old.flag})){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

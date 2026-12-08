@@ -38,7 +38,7 @@ for (const width of [320, 390, 1440]) {
     let generation = 0;
     await page.route('**/api/ai-dictionary', route => {
       if (route.request().method()==='GET') return route.fulfill({json:{available:true}});
-      const input=route.request().postDataJSON();
+      const input=route.request().postDataJSON();if(input.mode==='connections-cache')return route.fulfill({json:{result:null}});
       if (input.mode!=='enrichment-cache') generation++;
       const [word, meaning, pos, other, otherPos] = cases.find(entry => entry[0] === input.q)!;
       const senses: {partOfSpeech:string;meaning:string;context:string}[] = [{partOfSpeech:pos,meaning,context:`词义指南：${meaning}用于此处的语境。`}];
