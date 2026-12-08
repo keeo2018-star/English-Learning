@@ -13,8 +13,8 @@ export function BilingualExample({source,translation,label,sourceLanguage='en',t
  return <figure className={styles.examplePair}>
   {label&&<figcaption>{label}</figcaption>}
   <blockquote className={`${styles.example} wb-learning-content`} data-context-example={context||undefined} data-dictionary-example={dictionary||undefined}>
-   <p data-example-source lang={sourceLanguage}>{source}</p>
-   {translation&&<p data-example-translation lang={translationLanguage}>{translation}</p>}
+   <p data-quick-text data-example-source lang={sourceLanguage}>{source}</p>
+   {translation&&<p data-quick-text data-example-translation lang={translationLanguage}>{translation}</p>}
   </blockquote>
  </figure>;
 }

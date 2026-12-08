@@ -1,7 +1,11 @@
 "use client";
 import { Button } from '@/components/ui/button';
 import {VocabularyRow} from '@/components/ui/vocabulary-row';
-import {DictionaryButton} from '@/components/dictionary/dictionary-sheet';
+import {createLearningItem} from '@/lib/create-learning-item';
+import {captureKey} from '@/lib/add-editor';
+import {QuickTranslationAction} from '@/components/quick-translation/quick-translation';
+import type {RelatedInput} from '@/components/dictionary/related-words';
+import {DictionaryButton,QuickTranslationRoot} from '@/components/dictionary/dictionary-sheet';
 import {Disclosure} from '@/components/ui/disclosure';
 import {LearningHeader} from '@/components/collections/learning-header';
 import {useCollections} from '@/lib/use-collections';
@@ -112,7 +116,18 @@ export default function Discover() {
   return response?.action==='save'&&response.added&&!!response.library_id;
  }).filter((item,index,items)=>items.findIndex(other=>data.daily?.responses[String(other.id)].library_id===data.daily?.responses[String(item.id)].library_id)===index)??[];
  const discoverOptions=supported&&data&&data.profile.assessment_status!=='pending'&&!assessment&&<Disclosure className={styles.options} label="Discover options"><div className={styles.actions}><button type="button" className="wb-control wb-control-outline" disabled={busy} onClick={()=>start(true)}>{data.profile.assessment_status==='completed'?'Retake vocabulary check':'Take vocabulary check'}</button><button type="button" className="wb-control wb-control-outline" disabled={busy} onClick={()=>void perform('get')}>Sync progress</button></div></Disclosure>;
- return <AppShell active="Discover"><div className={styles.page}>
+ async function saveSelection(input:RelatedInput){
+  if(!supabase||!user||!learning.ready)throw Error('Sign in and connect before saving.');
+  const collection=learning.active||original;
+  let query=supabase.from('words').select('id,word').eq('user_id',user.id);
+  if(collection)query=query.eq('collection_id',collection.id);
+  const existing=await query;if(existing.error)throw Error('Could not check your Library. Retry.');
+  if(existing.data?.some(row=>captureKey(row.word)===captureKey(input.word)))return;
+  const now=new Date().toISOString(),{request_id,...content}=input;
+  const {error}=await createLearningItem(supabase,user.id,{...content,...(collection?{collection_id:collection.id}:{}),created_at:now,due_at:now,interval_days:0},request_id);
+  if(error&&!(error.code==='23505'&&/already in your Library/i.test(error.message)))throw Error(error.message||'Could not save. Retry.');
+ }
+ return <QuickTranslationRoot collection={learning.active||original} onSave={user?saveSelection:undefined} resetKey={`${user?.id}:${cardKey}:${revealed}`}><AppShell active="Discover"><div className={styles.page}>
   <LearningHeader title="Discover." enabled={learning.enabled} collections={learning.collections} active={learning.active} disabled={busy} onSelect={id=>{if(id===learning.active?.id)return;generation.current++;working.current=false;pending.current=null;setData(null);setError('');stopPronunciation();learning.select(id);}}/>
   {supported&&error && <div className={styles.error}><Feedback>{error}</Feedback><Button variant="secondary" disabled={busy} onClick={() => { const retry = pending.current; void perform(retry?.action || 'get', retry?.payload || {}); }}>Try again</Button>{setup && <Link href="/">Back to home</Link>}</div>}
   {supported&&data && !continuous && progress?.current && <Feedback>Continuous Discover needs a one-time database update. Your existing batch remains available.</Feedback>}
@@ -139,13 +154,13 @@ export default function Discover() {
     <div className={styles.batchHeader}><div className={styles.dailyHeader}><h2>{data.daily.items.length === 10 ? 'Your next 10.' : 'Your next picks.'}</h2><p>Picked for your current level.</p></div>{discoverOptions}</div>
     <div className={styles.progress}><span>{progress.completed + 1} / {data.daily.items.length}</span><progress aria-label="Discover batch progress" value={progress.completed} max={Math.max(1, data.daily.items.length)} /></div>
     <Card className={`${styles.blue} wb-learning-card`} key={cardKey}>
-     <h2 ref={wordHeading} tabIndex={-1} className={`wb-learning-content ${styles.word}`}>{item.word}</h2><PronunciationControl text={item.word} accent="UK" compact />
+     <h2 data-quick-text={revealed===cardKey||undefined} lang="en" ref={wordHeading} tabIndex={-1} className={`wb-learning-content ${styles.word}`}>{item.word}</h2><PronunciationControl text={item.word} accent="UK" compact />
      {revealed !== cardKey ? <><p>Do you know this word?</p><Button onClick={() => setRevealed(cardKey)}>Reveal meaning</Button></> : <>
-      <Pill>{posLabel(item.pos)}</Pill><p ref={meaningParagraph} tabIndex={-1} className={`wb-learning-content ${styles.meaning}`}>{item.meaning}</p>{item.example && item.example_translation && <blockquote className={`wb-learning-content ${styles.reviewedExample}`}>
-       <p><HighlightWord text={item.example} target={item.word}/></p>
-       <p lang="zh-Hans">{item.example_translation}</p>
+      <Pill>{posLabel(item.pos)}</Pill><p data-quick-text lang="zh-CN" ref={meaningParagraph} tabIndex={-1} className={`wb-learning-content ${styles.meaning}`}>{item.meaning}</p>{item.example && item.example_translation && <blockquote className={`wb-learning-content ${styles.reviewedExample}`}>
+       <p data-quick-text lang="en"><HighlightWord text={item.example} target={item.word}/></p>
+       <p data-quick-text lang="zh-Hans">{item.example_translation}</p>
       </blockquote>}
-      <DictionaryButton word={item.word} meaning={item.meaning}/>
+      <div className="wb-review-reference-tools"><DictionaryButton word={item.word} meaning={item.meaning} collection={learning.active||original} onRelatedSave={saveSelection}/><QuickTranslationAction/></div>
       <div className={styles.actions}><Button variant="secondary" disabled={busy} onClick={() => respond('know')}>I know it</Button><Button disabled={busy} onClick={() => respond('save')}>Save to Library</Button></div>
      </>}
     </Card>
@@ -165,5 +180,5 @@ export default function Discover() {
 
   </>}
   <p className={styles.sources}><Link href="/discover/sources">Sources & how it works</Link></p>
- </div></AppShell>;
+ </div></AppShell></QuickTranslationRoot>;
 }

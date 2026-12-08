@@ -1,4 +1,5 @@
 "use client";
+import {QuickTranslationProvider,QuickTranslationScope,QuickTranslationAction,useQuickTranslation,type QuickScope} from '@/components/quick-translation/quick-translation';
 import {VisibleReferenceExample} from '@/components/learning/reference-reading';
 import {Disclosure} from '@/components/ui/disclosure';
 import {ReferenceSection} from './reference-section';
@@ -42,7 +43,7 @@ export function DictionaryButton({ word, meaning, onSaveMeaning,onRelatedSave,sa
     const openEntry=()=>setOpen(true);
     return <>{browse ? <VocabularyRow expression={word} meaning={meaning} metadata={metadata} buttonRef={trigger} onClick={openEntry}/> :
       <Button ref={trigger} variant="secondary" size="medium" className="wb-dictionary-action" data-input-modality={modality} aria-label={"Dictionary for " + word} aria-expanded={open} aria-controls={open?dialogId:undefined} aria-haspopup="dialog" onClick={openEntry}>Dictionary <Icon name="chevronRight" size={16}/></Button>}
-      {open && <DictionarySheet returnFocus={trigger} blockClose={blockClose} details={details} management={management} example={example} collection={collection} dialogId={dialogId} word={word} meaning={meaning} onSaveMeaning={onSaveMeaning} onRelatedSave={onRelatedSave} savedWords={savedWords} onClose={() => setOpen(false)}/>}</>;
+      {open && <QuickTranslationRoot collection={collection} onSave={onRelatedSave} savedWords={savedWords}><DictionarySheet returnFocus={trigger} blockClose={blockClose} details={details} management={management} example={example} collection={collection} dialogId={dialogId} word={word} meaning={meaning} onSaveMeaning={onSaveMeaning} onRelatedSave={onRelatedSave} savedWords={savedWords} onClose={() => setOpen(false)}/></QuickTranslationRoot>}</>;
 }
 function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord, meaning:rootMeaning, onSaveMeaning:rootSaveMeaning, onClose,onRelatedSave,savedWords,collection,example,details,management,blockClose }: {
     blockClose?:boolean; details?: ReactNode; management?: ReactNode; returnFocus?:React.RefObject<HTMLButtonElement|null>;
@@ -143,7 +144,7 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
     const compactMeaning=Array.from(savedMeaning).length>180?primaryMeaning(savedMeaning,150):savedMeaning;
     const issues=[...contentIssues({word,meaning,example}),...referenceAdvisories(result,meaning)];
     const formId=dialogId+'-meaning';
-    return <Sheet footer={editingMeaning&&<><Button type="button" variant="secondary" disabled={meaningBusy} onClick={finishEditing}>Cancel</Button><Button type="submit" form={formId} disabled={meaningBusy}>{meaningBusy?'Saving…':'Save meaning'}</Button></>} id={dialogId} portal title={editingMeaning?"Edit meaning":"Dictionary"} wide swipe={!editingMeaning&&!blockClose} onBackdrop bodyRef={dialog} busy={meaningBusy} returnFocus={returnFocus} onClose={requestClose}>
+    return <Sheet footer={editingMeaning&&<><Button type="button" variant="secondary" disabled={meaningBusy} onClick={finishEditing}>Cancel</Button><Button type="submit" form={formId} disabled={meaningBusy}>{meaningBusy?'Saving…':'Save meaning'}</Button></>} id={dialogId} portal title={editingMeaning?"Edit meaning":"Dictionary"} wide swipe={!editingMeaning&&!blockClose} onBackdrop bodyRef={dialog} busy={meaningBusy} returnFocus={returnFocus} onClose={requestClose}><QuickTranslationScope collection={collection} onSave={onRelatedSave} savedWords={savedWords} onOpenDictionary={navigate}>
  {editingMeaning&&<form id={formId} className={styles.meaningEditor} onSubmit={saveMeaning} aria-label="Edit my meaning">
    <h3>{word}</h3>
    <label>My meaning<ImeTextarea aria-label="My meaning" lang={collection?.explanation_language==='en'?'en':'zh-Hans'} autoCapitalize="none" autoCorrect="off" spellCheck={false} ref={meaningInput} value={draft} onValueChange={setDraft} maxLength={2000} required readOnly={meaningBusy}/></label>
@@ -157,7 +158,7 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
    <> · {sensePronunciation.ipa[0]}{sensePronunciation.ipa[1]!==sensePronunciation.ipa[0]&&<> UK · {sensePronunciation.ipa[1]} US</>}</>}
    <small className={styles.senseAudioNote}>Sense-specific audio is unavailable.</small>
  </p> : <DictionaryPronunciation word={word} language={collection?.target_language} phonetics={result?.phonetics??[]} partOfSpeech={grammar} activeStyle/>}
- <AiMeaningPanel key={JSON.stringify([word,collection?.id,sense])} state={learningNotes} meaning={meaning} target={target} explanation={explanation}/>
+ <AiMeaningPanel key={JSON.stringify([word,collection?.id,sense])} tools={<QuickTranslationAction/>} state={learningNotes} meaning={meaning} target={target} explanation={explanation}/>
  {!trail.length&&(onSaveMeaning||meaning)&&<aside className={styles.personal}>
  <div className={styles.personalHeader}><h3 className="wb-ui-text">{onSaveMeaning?"My meaning":"Meaning"}</h3>{onSaveMeaning && !editingMeaning && <IconButton ref={editButton} icon="pencil" label="Edit my meaning" onClick={beginEditing}/>}</div>
  <p className="wb-learning-content">{compactMeaning}</p>{compactMeaning!==savedMeaning&&<Disclosure label="Show more"><p className="wb-learning-content">{meaning}</p></Disclosure>}{meaningSaved && <span role="status" className={`${styles.savedNote} wb-ui-text`}>Meaning saved.</span>}
@@ -177,8 +178,15 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
  {!trail.length&&management}
  </div>}
  </div>
- </Sheet>;
+ </QuickTranslationScope></Sheet>;
 }
 
 
-export function DictionarySearchButton({onSave,savedWords}:{onSave?:(input:RelatedInput)=>Promise<void>;savedWords?:string[]}){const [open,setOpen]=useState(false),id=useId();return <><button type="button" className="text-button dictionary-shortcut" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>Dictionary ↔ 中文</button>{open&&<DictionarySheet dialogId={id} word="" meaning="" searchOnly onRelatedSave={onSave} savedWords={savedWords} onClose={()=>setOpen(false)}/>}</>;}
+export function DictionarySearchButton({onSave,savedWords}:{onSave?:(input:RelatedInput)=>Promise<void>;savedWords?:string[]}){const [open,setOpen]=useState(false),id=useId();return <><button type="button" className="text-button dictionary-shortcut" aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>Dictionary ↔ 中文</button>{open&&<QuickTranslationRoot onSave={onSave} savedWords={savedWords}><DictionarySheet dialogId={id} word="" meaning="" searchOnly onRelatedSave={onSave} savedWords={savedWords} onClose={()=>setOpen(false)}/></QuickTranslationRoot>}</>;}
+
+export function QuickTranslationRoot({children,resetKey,...scope}:QuickScope&{children:ReactNode;resetKey?:string}){
+ const parent=useQuickTranslation(),[entry,setEntry]=useState<{word:string;meaning:string;scope:QuickScope}|null>(null),id=useId();
+ useEffect(()=>{queueMicrotask(()=>setEntry(null));},[resetKey,scope.collection?.id]);
+ if(parent)return <>{children}</>;
+ return <QuickTranslationProvider {...scope} resetKey={resetKey} onOpenDictionary={(word,meaning,selected)=>setEntry({word,meaning,scope:selected})}>{children}{entry&&<DictionarySheet dialogId={id} word={entry.word} meaning={entry.meaning} collection={entry.scope.collection} onRelatedSave={entry.scope.onSave} savedWords={entry.scope.savedWords} onClose={()=>setEntry(null)}/>}</QuickTranslationProvider>;
+}

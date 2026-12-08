@@ -60,8 +60,8 @@ export function ContextExample({item,owner,lookup=true,language='en',labelExampl
  if(!show)return null;
  return <>
   <span ref={anchor} aria-hidden="true"/>
-  {text&&labelExample?<BilingualExample context sourceLanguage={language} label={(item.example_source==='ai'||details?.exampleSource==='ai')&&trusted||reference?.ai?'AI-generated example':trusted?'Saved example':'Dictionary example'}
-    source={<HighlightWord text={text} target={item.word} surface={trusted?details?.highlight:undefined} language={language}/>} translation={trusted?details?.exampleTranslation:reference?.translation} translationLanguage={details?.explanationLanguage==='en'?'en':'zh'}/>:text&&<blockquote className="wb-learning-content" data-context-example>
+  {text&&labelExample?<BilingualExample context sourceLanguage={language} label={(item.example_source==='ai'||details?.exampleSource==='ai')&&trusted||reference?.ai?'AI-generated example':'Example'}
+    source={<HighlightWord text={text} target={item.word} surface={trusted?details?.highlight:undefined} language={language}/>} translation={trusted?details?.exampleTranslation:reference?.translation} translationLanguage={details?.explanationLanguage==='en'?'en':'zh'}/>:text&&<blockquote className="wb-learning-content" data-quick-text lang={language} data-context-example>
    {(item.example_source==='ai'||details?.exampleSource==='ai')&&trusted?<small className="ai-label">AI-generated example</small>:labelExample&&<small className="saved-learning-note">{trusted?'Saved example':'Dictionary example'}</small>}
    {details?.exampleSource==='ai'&&!details.highlight?text:<HighlightWord text={text} target={item.word} surface={trusted?details?.highlight:undefined} language={language}/>}
    {trusted&&details?.exampleTranslation&&<small className="saved-learning-note">{details.exampleTranslation}</small>}

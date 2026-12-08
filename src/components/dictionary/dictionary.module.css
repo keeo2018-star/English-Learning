@@ -212,3 +212,26 @@
 .relatedSave { display:flex;align-items:center;justify-content:flex-end;gap:var(--wb-space-1);min-height:var(--wb-touch); }
 .relatedSave small { order:-1; }
 .relatedTerm { gap:2px; }
+/* Playback is an action state, never the app-wide selected/knockout state. */
+.phonetic button.pronunciationButton { display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:0;white-space:nowrap; }
+.phonetic .pronunciationButton > :global(.wb-button-surface) { display:inline-flex;flex:none;align-items:center;gap:4px;height:30px;min-height:30px;padding:0 9px;border:1px solid #65655e;background:transparent;color:var(--wb-black);font-size:.75rem;line-height:1; }
+.phonetic .pronunciationButton svg { flex:none;width:14px;height:14px; }
+.phonetic .pronunciationButton[data-playback="playing"] > :global(.wb-button-surface),.phonetic .pronunciationButton[data-playback="loading"] > :global(.wb-button-surface) { background:var(--wb-grey); }
+.content .pronunciation { margin-bottom:var(--wb-space-1); }
+.content .personal { margin-block:var(--wb-space-1) var(--wb-space-3); }
+.related { margin-block:var(--wb-space-3); }
+.relatedSave svg { width:16px;height:16px; }
+.relatedTerm [data-quick-text] { -webkit-user-select:text;user-select:text; }
+.quickTools { display:inline-flex;min-width:0; }
+.relatedSources { font-size:var(--wb-size-meta);margin-block-start:var(--wb-space-2);color:#65655e; }
+.relatedSources > summary { min-height:44px;display:flex;align-items:center;cursor:pointer; }
+/* Long IPA wraps in a flexible text track while the 44px audio targets stay fixed. */
+.content .pronunciation[data-long-ipa] { display:grid;grid-template-columns:minmax(0,1fr);row-gap:0; }
+.content .pronunciation[data-long-ipa] .phonetic { display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;max-width:100%;gap:8px; }
+.content .pronunciation[data-long-ipa] .phonetic:has([data-pronunciation-meta]) { grid-template-columns:auto minmax(0,1fr) auto; }
+.content .pronunciation[data-long-ipa] .ipa { min-width:0;max-width:100%; }
+.content .pronunciation[data-long-ipa] .phonetic > small:not([data-pronunciation-meta]) { grid-column:1/-1; }
+.content .pronunciation[data-long-shared] { display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:0;justify-items:start; }
+.content .pronunciation[data-long-shared][data-has-grammar] { grid-template-columns:auto auto minmax(0,1fr); }
+.content .pronunciation[data-long-shared] > .ipa { grid-column:1/-1;grid-row:1;max-width:100%; }
+.content .pronunciation[data-long-shared] > :not(.ipa) { grid-row:2; }

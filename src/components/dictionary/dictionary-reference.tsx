@@ -18,11 +18,12 @@ export function DictionaryPronunciation({word,phonetics,showErrors=true,activeSt
   const accents = (['UK','US'] as const).map(accent=>({accent, info:phonetics.find(item=>item.accent===accent)}));
   const ipa = accents[0].info?.text;
   const shared = language==='en' && ipa && accents[1].info?.text===ipa;
-  return <div className={styles.pronunciation} role="group" aria-label="Pronunciation and grammar">
-    {partOfSpeech&&<small className={styles.pronunciationMeta}>{partOfSpeech}</small>}
+  const longIpa=language==='en'&&phonetics.some(item=>(item.text?.length||0)>28);
+  return <div data-long-ipa={longIpa&&!shared||undefined} data-long-shared={longIpa&&!!shared||undefined} data-has-grammar={!!partOfSpeech||undefined} className={styles.pronunciation} role="group" aria-label="Pronunciation and grammar">
+    {partOfSpeech&&!(longIpa&&!shared)&&<small className={styles.pronunciationMeta}>{partOfSpeech}</small>}
     {shared&&<span className={styles.ipa}>{ipa}</span>}
     {language==='en' ? accents.map(({accent,info})=><PronunciationControl
-      key={accent} text={word} accent={accent} recording={info?.audio}
+      prefix={longIpa&&!shared&&accent==='UK'?partOfSpeech:undefined} key={accent} text={word} accent={accent} recording={info?.audio}
       phonetic={shared?undefined:info?.text} showErrors={showErrors} activeStyle={activeStyle} utility/>)
       : <PronunciationControl text={word} language={language} showErrors={showErrors} activeStyle={activeStyle} utility/>}
   </div>;

@@ -48,13 +48,13 @@ export function useLearningNotes(input:EnrichmentInput|null) {
 export function LearningNotes({notes}:{notes:DictionaryEnrichment}) {
   if(!notes.collocations.length&&!notes.contexts.length&&!notes.usage&&!notes.usageExample)return null;
   return <>
-    <section className={styles.learningNotes} aria-label="AI learning notes">
+    <section className={styles.learningNotes} aria-label="AI learning notes" lang={notes.explanationLanguage}>
       {notes.collocations.length>0&&<section className={styles.collocations}><h4>Collocations</h4><dl>
         {notes.collocations.map(item=><div key={item.expression}><dt>{item.expression}</dt><dd>{item.explanation}</dd></div>)}
       </dl></section>}
       {(notes.contexts.length>0||notes.usage||notes.usageExample)&&<section><h4>Usage</h4>
-        {notes.usage&&<p>{notes.usage}</p>}
-        {notes.contexts.length>0&&<ul>{notes.contexts.map(context=><li key={context}>{context}</li>)}</ul>}
+        {notes.usage&&<p data-quick-text>{notes.usage}</p>}
+        {notes.contexts.length>0&&<ul>{notes.contexts.map(context=><li data-quick-text key={context}>{context}</li>)}</ul>}
         {notes.usageExample&&<div className={styles.usageExample}>
           <BilingualExample sourceLanguage={notes.target} translationLanguage={notes.explanationLanguage}
             source={<HighlightWord text={notes.usageExample} target={notes.word} language={notes.target}/>}

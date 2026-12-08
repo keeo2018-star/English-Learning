@@ -15,14 +15,14 @@ export function ComparisonCards({result,language,target}:{result:WordComparison;
   <p className={styles.credit}>AI-generated comparison</p>
   <div className={styles.comparisonGrid}>{result.compared_terms.map(item=><article key={item.term} className={styles.comparisonCard} data-comparison-card>
    <h4 lang={target} className="wb-learning-content">{item.term}</h4>
-   <p lang={language} className={styles.comparisonMeaning}>{item.meaning}</p>
+   <p data-quick-text lang={language} className={styles.comparisonMeaning}>{item.meaning}</p>
    {(item.tone||item.when_to_use)&&<dl lang={language}>
     {item.tone&&<div><dt>Tone / register</dt><dd>{item.tone}</dd></div>}
     {item.when_to_use&&<div><dt>When to use</dt><dd>{item.when_to_use}</dd></div>}
    </dl>}
   </article>)}</div>
-  {result.key_difference&&<section className={styles.keyDifference} aria-label="Key Difference"><h4>Key Difference</h4><p lang={language}>{result.key_difference}</p></section>}
-  {examples.length>0&&<Disclosure lazy label={result.legacy?'Examples & earlier notes':'Contrasting examples'}>{examples.map(item=><div key={item.term} className={styles.comparisonExample}><h4 lang={target}>{item.term}</h4>{item.example&&<p lang={target}>{item.example}</p>}{item.legacyNote&&<p lang={language} className={styles.credit}>{item.legacyNote}</p>}</div>)}</Disclosure>}
+  {result.key_difference&&<section className={styles.keyDifference} aria-label="Key Difference"><h4>Key Difference</h4><p data-quick-text lang={language}>{result.key_difference}</p></section>}
+  {examples.length>0&&<Disclosure lazy label={result.legacy?'Examples & earlier notes':'Contrasting examples'}>{examples.map(item=><div key={item.term} className={styles.comparisonExample}><h4 lang={target}>{item.term}</h4>{item.example&&<p data-quick-text lang={target}>{item.example}</p>}{item.legacyNote&&<p data-quick-text lang={language} className={styles.credit}>{item.legacyNote}</p>}</div>)}</Disclosure>}
  </section>;
 }
 export function CompareWords({input,state,candidates}:{input:EnrichmentInput|null;state:ReturnType<typeof useLearningNotes>;candidates:string[]}){

@@ -1456,3 +1456,4 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 }
 .wb-calendar-tools .wb-segments .wb-button[aria-pressed="true"] { color:var(--wb-white); }
 .learning-calendar-content .calendar-month > button[data-button-surface] { padding:0; }
+.wb-review-reference-tools { display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:var(--wb-space-2); }

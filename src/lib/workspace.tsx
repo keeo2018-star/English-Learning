@@ -37,7 +37,9 @@ import { LoadingState, StatePanel, Feedback } from "@/components/ui/states";
 import { SelectableLink, SelectableButton, SwitchControl } from "@/components/ui/selection";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {captureKey,textLength,ITEM_TEXT_LIMIT,CONTEXT_TEXT_LIMIT,type AddOutcome} from './add-editor';
-import { DictionaryButton } from "@/components/dictionary/dictionary-sheet";
+import {createLearningItem} from './create-learning-item';
+import {QuickTranslationAction} from '@/components/quick-translation/quick-translation';
+import { DictionaryButton,QuickTranslationRoot } from "@/components/dictionary/dictionary-sheet";
 import { contextPrompt, createReviewQueue, rateItem, reviewState, type RecallRating } from "./review";
 import { preloadPronunciation, prepareReviewPronunciation, stopPronunciation } from "./pronunciation";
 import { ReviewPronunciation } from "@/components/dictionary/review-pronunciation";
@@ -300,15 +302,7 @@ export default function Workspace({
         throw new Error("Enter a word or expression.");
       if (supabase) {
         if (!user) throw new Error("Please sign in first.");
-        let { data, error } = await supabase
-          .from("words")
-          .insert({ ...entry, ...(requestId?{id:requestId}:{}), user_id: user.id })
-          .select("*")
-          .single();
-        if(error?.code==='23505'&&requestId){
-          const previous=await supabase.from('words').select('*').eq('id',requestId).eq('user_id',user.id).maybeSingle();
-          if(previous.data&&previous.data.word===entry.word&&previous.data.meaning===entry.meaning&&previous.data.example===entry.example&&(previous.data.personal_note||'')===(entry.personal_note||'')&&(!entry.collection_id||previous.data.collection_id===entry.collection_id)){data=previous.data;error=null;}
-        }
+        const { data, error } = await createLearningItem(supabase,user.id,entry,requestId);
         if (error && !entry.meaning && error.code === '23514') throw new Error('Add a meaning before saving. Your text is kept.');
         if (error) throw error;
         if (accountId.current !== user.id) return null;
@@ -543,7 +537,7 @@ export default function Workspace({
   const reviewCard = randomPosition >= 0 ? randomQueue?.[randomPosition] : undefined;
   const sessionTotal = visibleSession?.queue.filter(entry => visibleSession.completed.includes(entry.eventId) || words.some(word => word.id === entry.id)).length ?? 0;
   const reviewedCount = visibleSession?.completed.length ?? 0;
-  const card = randomMode ? words.find(word => word.id === reviewCard?.id) : due[0];
+  const card = randomMode ? words.find(word => word.id === reviewCard?.id) : due.find(word=>word.id===revealed)||due[0];
   useEffect(()=>{
     if(deleting||!deleteFocusPending.current)return;
     deleteFocusPending.current=false;
@@ -633,7 +627,7 @@ export default function Workspace({
   const dismissToast = useCallback(() => setMessage(''), []);
   const savedNotice = page === 'add' && ['Added to Library','Expression and voice note saved.','Voice note saved.'].includes(message);
   return (
-    <AppShell
+    <QuickTranslationRoot collection={collection||undefined} onSave={saveRelated} savedWords={dictionarySavedWords} resetKey={`${page}:${user?.id}:${card?.id}:${revealed}`}><AppShell
       hideAddAction={page === "add"}
       active={
         page === "review" || page === "library" ? "Review" : page === "add" ? "Add" : null
@@ -848,12 +842,12 @@ export default function Workspace({
                   className="panel review-card wb-learning-card"
                 >
                   {randomMode&&<div className="review-card-tools"><IconButton icon="trash" label="Delete entry" variant="soft" disabled={busy} onClick={()=>void requestDelete(card)}/></div>}
-                  <VocabularyTitle text={prompt}/>
+                  <VocabularyTitle text={prompt} translate={revealed===card.id} language={direction==='reverse'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'}/>
                   {(!randomMode || direction === "forward" || revealed === card.id) && (itemType(card)==='expression'?<ExpressionReviewAudio accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)} note={voiceMetadata.files.find(file=>file.item_id===card.id&&file.state==='active'&&file.stored&&!file.preserved_for_word)}/>:<ReviewPronunciation accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)}/>)}
                   {revealed === card.id && (
                     <>
-                      <p className="wb-meaning-reveal wb-learning-content">{direction === "forward" ? primaryMeaning(card.meaning) || 'No meaning saved yet. Open Dictionary to add one.' : card.word}</p>
-                      {direction === "context" && <p className="wb-learning-content">{primaryMeaning(card.meaning)}</p>}
+                      <p data-quick-text lang={direction==='forward'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'} className="wb-meaning-reveal wb-learning-content">{direction === "forward" ? primaryMeaning(card.meaning) || 'No meaning saved yet. Open Dictionary to add one.' : card.word}</p>
+                      {direction === "context" && <p data-quick-text lang={collection?.explanation_language||'zh-CN'} className="wb-learning-content">{primaryMeaning(card.meaning)}</p>}
                     </>
                   )}
                   <ContextExample item={card} owner={account} language={collection?.target_language}
@@ -861,7 +855,8 @@ export default function Workspace({
                     labelExample review show={revealed === card.id}/>
                   {revealed === card.id ? (
                     <>
-                      <DictionaryButton onRelatedSave={saveRelated} savedWords={dictionarySavedWords} word={card.word} meaning={card.meaning} example={card.example} details={<ContextExample labelExample item={card} owner={account} language={collection?.target_language} lookup={false}/>} collection={collection||undefined} onSaveMeaning={value => saveDictionaryMeaning(card, value)} />
+                      <div className="wb-review-reference-tools"><DictionaryButton onRelatedSave={saveRelated} savedWords={dictionarySavedWords} word={card.word} meaning={card.meaning} example={card.example} details={<ContextExample labelExample item={card} owner={account} language={collection?.target_language} lookup={false}/>} collection={collection||undefined} onSaveMeaning={value => saveDictionaryMeaning(card, value)} />
+                      <QuickTranslationAction/></div>
                       {reviewError&&<p role="status">{reviewError}</p>}
                       <div className="actions review-ratings" role="group" aria-label="How well did you recall it?">
                         <SelectableButton selected={pendingRating === "unsure"} className="secondary" disabled={busy||pendingRating!==null}
@@ -910,6 +905,6 @@ export default function Workspace({
           }}
         />
       )}
-    </AppShell>
+    </AppShell></QuickTranslationRoot>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 
-export function VocabularyTitle({ text, fit = false }: { text: string; fit?: boolean }) {
+export function VocabularyTitle({ text, fit = false, translate=false,language }: { text: string; fit?: boolean;translate?:boolean;language?:string }) {
   const title = useRef<HTMLHeadingElement>(null);
   const long = Array.from(text.trim()).length >= 44 || /\S{28,}/u.test(text);
 
@@ -50,5 +50,5 @@ export function VocabularyTitle({ text, fit = false }: { text: string; fit?: boo
     };
   }, [fit, long, text]);
 
-  return <h2 ref={title} className="wb-vocabulary-title wb-learning-content" data-long={long || undefined}>{text}</h2>;
+  return <h2 data-quick-text={translate||undefined} lang={language} ref={title} className="wb-vocabulary-title wb-learning-content" data-long={long || undefined}>{text}</h2>;
 }
