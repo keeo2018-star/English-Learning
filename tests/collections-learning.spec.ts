@@ -167,7 +167,7 @@ test('AI candidates update all learning content without replacing notes or issui
  await page.route('**/api/ai-dictionary',async route=>{
   if(route.request().method()==='GET')return route.fulfill({json:{available:true}});
   const body=route.request().postDataJSON();
-  if(body.mode==='enrichment-cache')return route.fulfill({json:{available:true,result:null}});
+  if(typeof body.mode==='string'&&body.mode.endsWith('-cache'))return route.fulfill({json:{available:true,result:null}});
   calls++;
   expect(body).toMatchObject({q:'荷花',target:'en',explanation:'zh-CN',context:'Pond plants'});
   expect(JSON.stringify(body)).not.toContain('Private note');

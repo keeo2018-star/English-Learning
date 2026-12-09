@@ -1,6 +1,12 @@
 import {supabase} from './supabase';
 import type {AiEntry,Direction} from './bilingual-contract';
 async function headers(){const {data}=supabase?await supabase.auth.getSession():{data:{session:null}};return {'Content-Type':'application/json',...(data.session?{Authorization:'Bearer '+data.session.access_token}:{})};}
+export async function requestExplore(collectionId:string,input:import('./explore').ExploreInput,signal:AbortSignal){
+ const response=await fetch('/api/ai-explore',{method:'POST',headers:await headers(),signal:AbortSignal.any([signal,AbortSignal.timeout(26000)]),body:JSON.stringify({collectionId,consent:true,topic:input.topic,followups:input.followups,exclude:input.exclude})});
+ const data=await response.json();
+ if(!response.ok||!data.result)throw responseError(response.status,data.message,data.reason);
+ const {parseExplore}=await import('./explore');return parseExplore(data.result,input);
+}
 export type AiStatus={available:boolean;message?:string;reason?:'configuration'|'quota'|'request'|'pending'|'empty'};
 export async function aiStatus():Promise<AiStatus>{try{const response=await fetch('/api/ai-dictionary',{headers:await headers(),signal:AbortSignal.timeout(8000)});const data=await response.json();return {...data,available:response.ok&&data.available===true,reason:data.available?undefined:response.status===429?'quota':data.reason||'configuration'};}catch{return{available:false,reason:'request',message:'AI status could not be checked. Try again.'};}}
 export class AiRequestError extends Error {constructor(message:string,public reason:NonNullable<AiStatus['reason']>){super(message);}}

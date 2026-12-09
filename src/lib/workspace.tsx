@@ -671,6 +671,7 @@ export default function Workspace({
           checkingAccount={!ready||!learning.ready}
           library={words}
           onManualSubmit={add}
+          onExploreSave={input=>saveRelated(input,collection||undefined)}
         /></>
       ) : !ready||!learning.ready ? (
         <LoadingState />

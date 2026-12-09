@@ -1,0 +1,31 @@
+# Explore with AI
+
+Explore is an optional secondary Add entry, below the existing input utilities. It opens the existing keyboard-aware `Sheet`, with one intent input, explicit Explore action and example prompts. It introduces no navigation tab, database schema, RLS policy, package, model upgrade or billing changes. Quick Add, its per-Collection draft and Voice Notes remain independent.
+
+## Data and provider
+
+`POST /api/ai-explore` authenticates the current Supabase user and reads only the requested, owner-scoped `learning_collections` row. Target language, explanation language and level come from that row, not client settings. English, Chinese, French and Spanish Collections use the same schema. It sends the topic, up to six contextual follow-ups and the current session's previously suggested terms to the existing configured/allowlisted Gemini model. It never reads or sends the complete Library, Add draft, recordings or review history.
+
+The provider infers words, expressions, situational sentences and useful semantic groupings. It requests 6–10 suggestions where suitable and 2–4 relevant next directions, allowing fewer/none instead of weak filler. Nuanced near-alternatives must describe implications rather than claim interchangeability. JSON validation bounds scripts, languages, text lengths, content types, markup, duplicates and complete-term example matching. Unsafe/malformed items and unrelated example strings are omitted; proper casing is retained. These checks do not independently prove lexical or semantic accuracy. Results are labelled AI-generated; users may open existing Dictionary sources on demand or edit before saving. There are no fabricated verification/confidence badges or dictionary citations.
+
+The existing `aiConfigured` gate and `configuredAiModel` are reused unchanged (default `gemini-2.5-flash-lite`; an already configured allowlisted model remains selected). No generation occurs on page load, opening Explore, selecting an inspiration prompt or React rerender. Only Explore, deeper-direction and follow-up submissions request generation, with the Gemini disclosure visible.
+
+## Cost and failure controls
+
+Existing owner-scoped `noted_ai_reserve`, `noted_ai_finish`, `noted_ai_fail` enforce persistent cache, concurrent leases, cooldowns and existing daily/minute/user budgets across AI features. Explore uses a separate `noted-explore-v1` hash namespace in the existing cache. Same successful requests can reuse cached results without another model call; cache TTL/quotas are unchanged. There are no automatic model retries. Database calls have a 6s deadline, Gemini 18s and the operation 27s; the client stops waiting after 26s. Streaming request bodies are byte-bounded to 20KB. Pending jobs, rate limits, disabled configuration, timeouts and invalid outputs produce compact explicit retry states, keeping drafts and earlier results.
+
+## Exploration and saving
+
+Results append to earlier batches. Previous terms are excluded and normalized again before display. New vocabulary is prioritised within its group when each batch arrives; saving never reorders the current rows. A short follow-up input retains the original topic and preceding requests. After six follow-ups / up to 70 terms, users intentionally start a new topic to keep model context bounded. Reset asks before discarding exploration and never deletes Library entries.
+
+Compact lavender rows expand for usage, paired examples, shared pronunciation, Dictionary and editing. One-tap save reuses Workspace `saveRelated` → `saveEntry` → `createLearningItem`, preserving collection-scoped duplicate guards, owner RLS and initial review scheduling. Existing entries are never updated or counted as reviewed. AI example attribution/translation and usage metadata use the existing columns. Edited examples are personal. Stable request IDs support retry recovery. Save all runs sequentially, skips duplicates and retains successful saves while reporting individual failures. Saves remain bound to the initiating Collection even during navigation.
+
+Session drafts, batches, expanded rows, edits, directions and reading position are stored in memory and current-tab `sessionStorage`, scoped by owner, Collection and language settings. Closing/reopening, Dictionary return, page navigation and reload preserve the session. There is no durable cross-device exploration history. Account/Collection changes isolate state and abort obsolete generation; late replies cannot replace a new session. A visible warning explains when browser storage is unavailable.
+
+## Verification and limits
+
+Automated provider/route fixtures test authentication, ownership, consent, minimal context, cache reuse, quotas, deadlines, malformed/truncated output, language validation and duplicates. Browser fixtures test one-tap/batch/edited saving, partial failures, IME, cancellation, appended follow-ups, Dictionary return, session restoration, four languages, keyboard resizing and long content at 320/375/390/430px with larger text. Existing Add, autocomplete, Library, Collection/offline Review and Dictionary regressions are included in release checks.
+
+All browser account/model/write fixtures are isolated; production smoke tests never save real vocabulary or call Gemini. The production AI status gate confirms existing configuration is enabled, but authenticated real-model output, provider remaining quota and physical iPhone Safari/installed PWA behaviour are separate unverified checks. No new API or SQL setup is needed when the existing Gemini/Collections/cache configuration works. Local environments without a Gemini key show the unavailable state and keep Add functional.
+
+The historical `unified-add.spec.ts` still asserts retired preview-era UI (including an empty disabled Save button and the former AI alternatives flow). Representative failures reproduce against the unchanged production release before Explore. They are recorded as existing test debt; that file is unchanged and is not counted as passing. Current Collection/Add/autocomplete contracts and the Explore suite are the browser release checks. A current AI fixture was corrected to treat all `*-cache` requests as reads rather than translation generation.

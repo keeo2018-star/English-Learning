@@ -1,5 +1,7 @@
 "use client";
 import {Disclosure} from '@/components/ui/disclosure';
+import {ExploreWithAi} from '@/components/explore/explore-with-ai';
+import type {ExploreSave} from '@/lib/explore';
 import {senseEvidence} from '@/lib/learning-quality';
 import {VocabularyTitle} from '@/components/ui/vocabulary-title';
 import {Icon,IconButton} from '@/components/ui/icon';
@@ -38,7 +40,7 @@ const knownMeanings = new Map<string, string>();
 type Candidate = SearchItem & Partial<TranslationCandidate>;
 const candidateKey = (item: Candidate) => JSON.stringify([item.english, item.meaning, item.partOfSpeech]);
 export type AddDraft={translationContext?:string; candidateEdits?:Record<string,string>; candidates?:Candidate[]; selectedId?:string; ambiguous?:boolean;query:string;word:string;meaning:string;type:string;context:string;manual:boolean;voice:VoiceDraft|null;example:string;exampleSource:SearchItem['source'];source:TargetLanguage|'auto';request?:{fingerprint:string;id:string}|null};
-type CollectionCapture={collection?:LearningCollection;initialDraft?:AddDraft;onDraftChange?:(draft:AddDraft)=>void;onInteractionBusy?:(busy:boolean)=>void};
+type CollectionCapture={owner?:string;onExploreSave?:(input:ExploreSave)=>Promise<void>;collection?:LearningCollection;initialDraft?:AddDraft;onDraftChange?:(draft:AddDraft)=>void;onInteractionBusy?:(busy:boolean)=>void};
 export function AddWordFlow(props: CollectionCapture&{
   busy: boolean; canSave: boolean; checkingAccount: boolean;library?:{id:string;word:string}[];
   onManualSubmit: (event: React.FormEvent<HTMLFormElement>,voice?:VoiceDraft,requestId?:string) => Promise<AddOutcome>;
@@ -46,7 +48,7 @@ export function AddWordFlow(props: CollectionCapture&{
   if (!props.canSave) return <Card className="wb-ui-text"><p>{props.checkingAccount ? 'Checking your account…' : 'Sign in to save words to your private library.'}</p>{!props.checkingAccount && <Link className="wb-control" href="/auth">Sign in</Link>}</Card>;
   return <SmartAddForm {...props} />;
 }
-function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,onDraftChange,onInteractionBusy }: CollectionCapture&{ busy: boolean;library?:{id:string;word:string}[]; onManualSubmit: (event: React.FormEvent<HTMLFormElement>,voice?:VoiceDraft,requestId?:string) => Promise<AddOutcome> }) {
+function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,onDraftChange,onInteractionBusy,owner,onExploreSave }: CollectionCapture&{ busy: boolean;library?:{id:string;word:string}[]; onManualSubmit: (event: React.FormEvent<HTMLFormElement>,voice?:VoiceDraft,requestId?:string) => Promise<AddOutcome> }) {
   const [inputFocused,setInputFocused]=useState(false),[contextExpanded,setContextExpanded]=useState(false);
   const [method,setMethod]=useState<'photo'|'speech'|'paste'|null>(null),[inputError,setInputError]=useState('');
   const [pendingPaste,setPendingPaste]=useState(''),[pasting,setPasting]=useState(false);
@@ -383,6 +385,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       <button className={`text-button ${styles.contextButton}`} aria-expanded={contextExpanded} aria-controls={`${id}-context`} type="button"
         onClick={()=>setContextExpanded(value=>!value)}><Icon name={contextExpanded?'minus':'add'} size={16}/> Context</button>
     </div>
+    {onExploreSave&&<ExploreWithAi key={JSON.stringify([owner,collection?.id,collection?.target_language,collection?.explanation_language,collection?.proficiency_level])} owner={owner} collection={collection} library={library} onSave={onExploreSave} disabled={busy||open||voiceBusy}/>}
     {method==='photo'&&<PhotoInput replace={!!query.trim()} onClose={()=>setMethod(null)} onUse={acceptAcquiredText}/>}
     {method==='speech'&&<SpeechInput replace={!!query.trim()} language={target} onClose={()=>setMethod(null)} onUse={acceptAcquiredText}/>}
     {method==='paste'&&<Sheet title="Replace Add text?" onClose={()=>{setPendingPaste('');setMethod(null);}}>
