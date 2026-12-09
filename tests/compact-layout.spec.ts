@@ -87,7 +87,7 @@ for(const width of [320,375,390,430,1440]){
     await expect(notes.getByText('Collocations',{exact:true})).toBeVisible();
     if(!baseline){
       await expect(notes.getByText('这纯属机缘巧合。')).toBeVisible();
-      await expect(notes.locator('mark')).toHaveText('serendipity');
+      await expect(notes.locator('.wb-word-highlight')).toHaveText('serendipity');
     }
     await capture('learning-notes',notes);
 

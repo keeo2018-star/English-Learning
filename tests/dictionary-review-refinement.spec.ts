@@ -97,7 +97,7 @@ for (const width of [320, 390, 1440]) {
       await page.route('**/api/audio*', route => route.fulfill({ status: 404, body: '' }));
       const state = await setup(page);
       await page.goto(mode === 'random' ? '/review?mode=random' : '/review');
-      const reveal = page.getByRole('button', { name: 'Reveal answer', exact: true });
+      const reveal = page.getByRole('button', { name: 'Reveal meaning', exact: true });
       await expect(reveal).toBeVisible();
       const controls = [
         page.getByRole('heading', { name: 'Review.', exact: true }),
@@ -176,7 +176,7 @@ test('A failed rating keeps the card and an immediate second tap does not duplic
   await page.goto('/review');
   const card = page.locator('.wb-learning-card.review-card');
   const prompt = await card.locator('h2').textContent();
-  await page.getByRole('button', { name: 'Reveal answer' }).click();
+  await page.getByRole('button', { name: 'Reveal meaning' }).click();
   const sure = card.getByRole('button', { name: 'Sure', exact: true });
   await sure.evaluate(button => {
     (button as HTMLButtonElement).click();
@@ -192,7 +192,7 @@ test('A failed rating keeps the card and an immediate second tap does not duplic
   expect(state.events.size).toBe(0);
   await expect(card.locator('h2')).toHaveText(prompt!);
   await sure.click();
-  await expect(page.getByRole('button', { name: 'Reveal answer' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reveal meaning' })).toBeVisible();
   expect(attempts).toEqual([attempts[0], attempts[0]]);
   expect(state.events.size).toBe(1);
 });

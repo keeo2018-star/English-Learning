@@ -52,7 +52,7 @@ test.describe('Dictionary control consistency', () => {
     if (width === 390 || width === 1440) await page.screenshot({ path: `/tmp/noted-dictionary-controls-${width}.png`, fullPage: true });
     await close.click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.locator('.word-row mark')).toHaveCount(0);
+    await expect(page.locator('.word-row .wb-word-highlight')).toHaveCount(0);
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await trigger.click();
     await dialog.getByRole('heading', { name: sampleWord.word, exact: true }).click();

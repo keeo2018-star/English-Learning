@@ -26,7 +26,7 @@ test.describe('unified learning navigation', () => {
     await random.click();
     await expect(random).toHaveAttribute('aria-pressed', 'true');
     await expect(setting).not.toBeChecked();
-    await expect(page.getByRole('button', { name: 'Reveal answer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reveal meaning' })).toBeVisible();
     await library.click();
     await expect(page).toHaveURL(/\/library$/);
     const libraryModes = page.getByRole('navigation', { name: 'Learning navigation' });

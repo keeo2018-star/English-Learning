@@ -71,7 +71,7 @@ test.describe("shared app design", () => {
           ).toBeVisible();
         if (route === "/review")
           await expect(
-            page.getByRole("button", { name: "Reveal answer", exact: true }),
+            page.getByRole("button", { name: "Reveal meaning", exact: true }),
           ).toBeVisible();
         if (route === "/auth")
           await expect(page.getByRole("heading", { name: "Profile.", exact: true })).toBeVisible();

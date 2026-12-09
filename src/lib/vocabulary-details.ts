@@ -1,3 +1,4 @@
+import type {ExploreReference} from './explore-reference';
 import { highlightParts } from './highlight';
 import { learningLanguages, type TargetLanguage } from './collections';
 
@@ -15,8 +16,8 @@ export type VocabularyDetails = {
   highlight?: string;
   translationContext?: string;
   exampleSource?: 'ai' | 'dictionary' | 'personal';
-  source?: 'ai' | 'dictionary' | 'translation';
-  reference?: 'cc-cedict';
+  source?: 'ai' | 'dictionary' | 'translation' | 'reference';
+  reference?: 'cc-cedict' | ExploreReference;
 };
 
 export function vocabularyDetails(value: unknown, example: string, target: TargetLanguage): VocabularyDetails | undefined {
@@ -31,9 +32,9 @@ export function vocabularyDetails(value: unknown, example: string, target: Targe
   if (!example) delete details.exampleTranslation;
   if (typeof raw.sourceLanguage === 'string' && Object.hasOwn(learningLanguages, raw.sourceLanguage)) details.sourceLanguage = raw.sourceLanguage as TargetLanguage;
   if (raw.explanationLanguage === 'en' || raw.explanationLanguage === 'zh-CN') details.explanationLanguage = raw.explanationLanguage;
-  if (raw.source === 'ai' || raw.source === 'translation' || raw.source === 'dictionary') details.source = raw.source;
+  if (raw.source === 'ai' || raw.source === 'translation' || raw.source === 'dictionary' || raw.source === 'reference') details.source = raw.source;
   if (example && (raw.exampleSource === 'ai' || raw.exampleSource === 'dictionary' || raw.exampleSource === 'personal')) details.exampleSource = raw.exampleSource;
-  if (raw.reference === 'cc-cedict') details.reference = raw.reference;
+  if (raw.reference === 'cc-cedict' || raw.reference === 'western-zodiac-12' || raw.reference === 'calendar-months-12' || raw.reference === 'week-days-7') details.reference = raw.reference;
   if (raw.expressionType === 'word' || raw.expressionType === 'phrase' || raw.expressionType === 'sentence') details.expressionType = raw.expressionType;
   if (example && typeof raw.highlight === 'string' && raw.highlight.length <= 120 &&
       highlightParts(example, raw.highlight, { exact: true, language: target }).some(part => part.highlighted)) {

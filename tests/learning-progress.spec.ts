@@ -70,7 +70,7 @@ test.describe('learning sessions, calendar and Library metadata', () => {
       await expect(page.getByRole('progressbar', { name: 'Items reviewed' })).toHaveAttribute('value', String(i));
       const word = (await page.locator('.review-card h2').textContent())!;
       expect(seen.has(word)).toBe(false); seen.add(word);
-      await page.getByRole('button', { name: 'Reveal answer' }).click();
+      await page.getByRole('button', { name: 'Reveal meaning' }).click();
       await expect(page.getByRole('status', { name: 'Session progress' })).toHaveText(`${i} / 30`);
       await page.getByRole('button', { name: i % 3 ? 'Sure' : 'Not sure', exact: true }).click();
     }
@@ -88,7 +88,7 @@ test.describe('learning sessions, calendar and Library metadata', () => {
   test('smaller session survives refresh and navigation; an uncertain item is not repeated', async ({ page }) => {
     const state = await setup(page, store(3));
     await page.goto('/review?mode=random');
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await page.getByRole('button', { name: 'Not sure', exact: true }).click();
     await expect(page.getByRole('status', { name: 'Session progress' })).toHaveText('1 / 3');
     const next = await page.locator('.review-card h2').textContent();
@@ -98,14 +98,14 @@ test.describe('learning sessions, calendar and Library metadata', () => {
     await page.getByRole('navigation', { name: 'Learning navigation' }).getByRole('link', { name: 'Library', exact: true }).click();
     await page.getByRole('navigation', { name: 'Learning navigation' }).getByRole('link', { name: 'Random review', exact: true }).click();
     await expect(page.getByRole('status', { name: 'Session progress' })).toHaveText('1 / 3');
-    for (let i = 0; i < 2; i++) { await page.getByRole('button', { name: 'Reveal answer' }).click(); await page.getByRole('button', { name: 'Sure', exact: true }).click(); }
+    for (let i = 0; i < 2; i++) { await page.getByRole('button', { name: 'Reveal meaning' }).click(); await page.getByRole('button', { name: 'Sure', exact: true }).click(); }
     await expect(page.getByText('3 items reviewed.', { exact: true })).toBeVisible();
     expect(state.events.size).toBe(3);
   });
   test('a lost save response and refresh retry the same event without counting twice', async ({ page }) => {
     const state = await setup(page, store(2)); state.failAfterCommit = true;
     await page.goto('/review?mode=random');
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await page.getByRole('button', { name: 'Sure', exact: true }).click();
     await expect(page.getByRole('status', { name: 'Session progress' })).toHaveText('1 / 2');
     expect(state.events.size).toBe(1);
@@ -124,7 +124,7 @@ test.describe('learning sessions, calendar and Library metadata', () => {
     let release!: () => void;
     state.reviewGate = new Promise<void>(resolve => { release = resolve; });
     for (const tab of [page, other]) {
-      await tab.getByRole('button', { name: 'Reveal answer' }).click();
+      await tab.getByRole('button', { name: 'Reveal meaning' }).click();
       await tab.getByRole('button', { name: 'Sure', exact: true }).click();
     }
     await expect.poll(() => state.calls).toBe(2);
@@ -168,11 +168,11 @@ test.describe('learning sessions, calendar and Library metadata', () => {
     await expect(page.locator('.calendar-day-summary')).toContainText('Reviewed: 0');
     await page.goto('/review');
     await expect(page.getByText('Learning calendar', { exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await page.goto('/auth');
     await expect(page.locator('.calendar-day-summary')).toContainText('Reviewed: 0');
     await page.goto('/review');
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await page.getByRole('button', { name: 'Not sure', exact: true }).click();
     await expect.poll(() => state.events.size).toBe(1);
     await page.goto('/auth');
@@ -236,7 +236,7 @@ test.describe('learning sessions, calendar and Library metadata', () => {
     await page.route(cloudOrigin + '/rest/v1/rpc/record_learning_review', route => route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Function missing' } }));
     await page.route(cloudOrigin + '/rest/v1/rpc/learning_calendar', route => route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Function missing' } }));
     await page.goto('/review?mode=random');
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await page.getByRole('button', { name: 'Sure', exact: true }).click();
     await expect(page.getByText('Review saved. Activity tracking isn’t available yet.', { exact: true })).toBeVisible();
     await expect(page.getByRole('status', { name: 'Session progress' })).toHaveText('1 / 2');

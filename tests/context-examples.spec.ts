@@ -37,15 +37,15 @@ async function fixture(page: Parameters<typeof mockCloud>[0], options: {example?
 test('old Word receives one persisted example after reveal, highlighted; reload uses saved value',async({page})=>{
  const f=await fixture(page);
  await page.goto('/review');
- await expect(page.getByRole('button',{name:'Reveal answer'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Reveal meaning'})).toBeVisible();
  await expect(page.locator('[data-context-example]')).toHaveCount(0);
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.locator('[data-context-example]')).toHaveText(sentence);
- await expect(page.locator('[data-context-example] mark')).toHaveText('serendipity');
+ await expect(page.locator('[data-context-example] .wb-word-highlight')).toHaveText('serendipity');
  await expect.poll(f.writes).toBe(1);
  expect(f.row().example).toBe(sentence);
  expect(f.lookups()).toBe(1);
- await page.reload();await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.reload();await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.locator('[data-context-example]')).toHaveText(sentence);
  expect(f.writes()).toBe(1);
 });
@@ -61,9 +61,9 @@ test('Expression receives a complete contextual example',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  const f=await fixture(page,{word:'caught off guard',meaning:'措手不及'});
  await page.goto('/review?mode=random');
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.locator('[data-context-example]')).toHaveText('She was caught off guard by the question.');
- await expect(page.locator('[data-context-example] mark')).toHaveText('caught off guard');
+ await expect(page.locator('[data-context-example] .wb-word-highlight')).toHaveText('caught off guard');
  await expect.poll(f.writes).toBe(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'/tmp/noted-context-expression-mobile.png',fullPage:true});
@@ -75,20 +75,20 @@ test('concurrent personal edit wins conditional update',async({page})=>{
 });
 test('dictionary failure leaves Review usable',async({page})=>{
  const f=await fixture(page,{fail:true});await page.goto('/review');
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.getByRole('button',{name:'Sure',exact:true})).toBeEnabled();
  await expect(page.locator('[data-context-example]')).toHaveCount(0);
  expect(f.writes()).toBe(0);
 });
 test('cached example remains available during disconnected Review, even after a failed cloud sync',async({page,context})=>{
  await fixture(page,{persistFail:true});await page.goto('/review');
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.locator('[data-context-example]')).toHaveText(sentence);
  await page.reload();
- await expect(page.getByRole('button',{name:'Reveal answer'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Reveal meaning'})).toBeVisible();
  await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false}));
  await context.setOffline(true);
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.locator('[data-context-example]')).toHaveText(sentence);
  await expect(page.getByRole('button',{name:'Sure',exact:true})).toBeEnabled();
 });
@@ -112,7 +112,7 @@ test('new Add without a personal context receives dictionary context after confi
 test('no dictionary examples leaves no empty example container',async({page})=>{
  await fixture(page);
  await page.route('**/api/dictionary?*',route=>route.fulfill({json:{word:'serendipity',phonetics:[],chinese:[],english:[],synonyms:[],examples:[]}}));
- await page.goto('/review');await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.goto('/review');await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.getByRole('button',{name:'Sure',exact:true})).toBeEnabled();
  await expect(page.locator('[data-context-example]')).toHaveCount(0);
 });

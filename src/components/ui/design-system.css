@@ -399,3 +399,6 @@ button[aria-pressed="true"]:not(.calendar-day),
 }
 
 .wb-vocabulary-title { text-transform:none; }
+
+/* Shared geometry and interaction timing. */
+:root { --wb-radius-sheet:28px; --wb-radius-input:20px; --wb-motion-press:120ms; --wb-motion-state:200ms; --wb-motion-expand:280ms; --wb-ease:cubic-bezier(.2,.7,.2,1); }

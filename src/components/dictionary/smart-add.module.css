@@ -150,3 +150,6 @@ form.unified[data-idle="true"] > .queryArea { align-self:start; }
 .preview :global(.form-bottom) { min-width:0;width:100%; }
 .preview :global(.form-bottom) > button { max-width:100%;white-space:normal;overflow-wrap:anywhere; }
 .previewSettings > * { min-width:0;max-width:100%; }
+
+.field textarea.queryInput,.field textarea.queryInput[data-scale] { border-radius:var(--wb-radius-input); }
+@media(prefers-reduced-motion:no-preference) { .preview { animation:wb-state-enter var(--wb-motion-state) var(--wb-ease) both; } }

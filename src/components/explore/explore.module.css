@@ -41,3 +41,17 @@
 .explore button:focus-visible { outline:2px solid var(--wb-black);outline-offset:2px; }
 @media (min-width:768px) { .explore { max-width:680px;margin-inline:auto; } }
 :global(.wb-bottom-sheet):has(.explore) :global(.wb-sheet-layout) { max-height:calc(var(--wb-sheet-viewport,92dvh) - max(12px,env(safe-area-inset-top,0px))); }
+
+.explore { container-type:inline-size; }
+.itemsGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; align-items:start; }
+.item { padding:6px 10px; align-self:start; }
+.term { grid-template-columns:minmax(0,1fr); gap:4px; min-height:44px; }
+.term strong { font-size:1rem; line-height:1.35; }
+.term span { font-size:.8125rem; }
+.item:not([data-wide]) .term span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.row { gap:4px; }
+.explore textarea,.explore input { border-radius:var(--wb-radius-input); }
+@container(min-width:300px) { .itemsGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } .item[data-wide] { grid-column:1/-1; } }
+@media(prefers-reduced-motion:no-preference) { .batch { animation:explore-enter var(--wb-motion-expand) var(--wb-ease) both; } .details { animation:explore-enter var(--wb-motion-state) var(--wb-ease) both; } .item[data-saved] .row > :global(.wb-button) svg { animation:explore-saved var(--wb-motion-state) var(--wb-ease) both; } }
+@keyframes explore-enter { from { opacity:.5; transform:translateY(2px); } to { opacity:1; transform:none; } }
+@keyframes explore-saved { from { opacity:.4; transform:scale(.85); } to { opacity:1; transform:none; } }

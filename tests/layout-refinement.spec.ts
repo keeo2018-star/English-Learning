@@ -23,7 +23,7 @@ test.describe('Editorial pages and centered learning cards',()=>{
    await page.goto(route);const card=page.locator('.review-card.wb-card');await expect(card).toBeVisible();
    await expect(card).toHaveCSS('text-align','center');expect(await card.locator('h2').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(40);
    expect((await card.boundingBox())!.width).toBeLessThanOrEqual(760);
-   await page.getByRole('button',{name:'Reveal answer'}).click();
+   await page.getByRole('button',{name:'Reveal meaning'}).click();
    const ratings=page.getByRole('group',{name:'How well did you recall it?'});await expect(ratings).toBeVisible();await expect(card.locator('.wb-meaning-reveal')).toHaveCSS('opacity','1');
    await page.screenshot({path:`/tmp/noted-layout-${route.includes('?')?'random':'due'}-${width}.png`,fullPage:true});
   }

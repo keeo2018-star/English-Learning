@@ -47,7 +47,7 @@ test.describe('review recording lifecycle', () => {
     await page.goto('/review');
     await expect.poll(async () => (await plays(page)).length).toBe(1);
     await expect.poll(() => calls.files.some(src => src.includes('word=world'))).toBe(true);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     expect(await plays(page)).toHaveLength(1);
     await page.getByRole('button', { name: 'Sure', exact: true }).click();
     await expect.poll(async () => (await plays(page)).length).toBe(2);
@@ -70,7 +70,7 @@ test.describe('review recording lifecycle', () => {
     const button = page.getByRole('button', { name: 'Play pronunciation', exact: true });
     await expect(button).toHaveAttribute('aria-busy', 'false');
     expect(await plays(page)).toHaveLength(0);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await expect.poll(async () => (await plays(page)).length).toBe(1);
     await expect(page.getByText('Tap the speaker to try pronunciation again.')).toHaveCount(0);
     await page.getByRole('button', { name: 'Sure', exact: true }).click();
@@ -92,7 +92,7 @@ test.describe('review recording lifecycle', () => {
     await page.goto('/library');
     await page.getByRole('navigation', { name: 'Learning navigation' }).getByRole('link', { name: 'Due words', exact: true }).click();
     await expect.poll(async () => (await plays(page)).length).toBe(1);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await page.getByRole('button', { name: 'Sure', exact: true }).click();
     await expect.poll(async () => (await plays(page)).length).toBe(2);
     expect((await plays(page))[0].player).toBe((await plays(page))[1].player);
@@ -105,7 +105,7 @@ test.describe('review recording lifecycle', () => {
     await page.getByRole('button', { name: 'Due words', exact: true }).click();
     await expect(page.locator('.review-card h2')).toHaveText(word!);
     await expect.poll(async () => (await plays(page)).length).toBe(2);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     expect(await plays(page)).toHaveLength(2);
   });
   test('selected Due mode retries browser-blocked autoplay in the click gesture', async ({ page }) => {
@@ -115,7 +115,7 @@ test.describe('review recording lifecycle', () => {
     expect(await plays(page)).toHaveLength(0);
     await page.getByRole('button', { name: 'Due words', exact: true }).click();
     await expect.poll(async () => (await plays(page)).length).toBe(1);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     expect(await plays(page)).toHaveLength(1);
   });
   test('clicking the selected Due mode does not cancel pending autoplay', async ({ page }) => {
@@ -135,7 +135,7 @@ test.describe('review recording lifecycle', () => {
     expect(await plays(page)).toHaveLength(1);
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Review', exact: true }).click();
     expect(await plays(page)).toHaveLength(1);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await page.getByRole('button', { name: 'Sure', exact: true }).click();
     await expect.poll(async () => (await plays(page)).length).toBe(2);
   });
@@ -174,7 +174,7 @@ test.describe('review recording lifecycle', () => {
       return route.fulfill({ json: { phonetics: [{ accent: 'UK', text: '', audio: 'https://uapis.cn/api/v1/dictionary/audio?accent=uk&word=hello' }] } });
     });
     await page.goto('/review');
-    await expect(page.getByRole('button', { name: 'Reveal answer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reveal meaning' })).toBeVisible();
     await page.getByRole('navigation', { name: 'Learning navigation' }).getByRole('link', { name: 'Library', exact: true }).click();
     await expect(page.getByLabel('Search library')).toBeVisible();
     release();

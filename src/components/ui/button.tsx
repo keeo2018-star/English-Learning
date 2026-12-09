@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 
 type ButtonProps = ComponentProps<'button'> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'icon' | 'destructive' | 'toggle' | 'ai';
+  variant?: 'primary' | 'tertiary' | 'secondary' | 'ghost' | 'icon' | 'destructive' | 'toggle' | 'ai';
   size?: 'large' | 'medium' | 'small' | 'icon';
   compactSurface?: boolean;
 };

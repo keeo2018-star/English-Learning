@@ -5,7 +5,6 @@ import {Icon,IconButton} from "@/components/ui/icon";
 import {Segments} from '@/components/ui/segments';
 import {Toast} from '@/components/ui/toast';
 import {useConfirmation} from './use-confirmation';
-import {useReviewViewport} from './use-review-viewport';
 import {vocabularyDetails, type VocabularyDetails} from './vocabulary-details';
 import {Select} from '@/components/ui/select';
 import { useEffect, useState, useCallback, useRef, useMemo, useDeferredValue } from "react";
@@ -462,7 +461,6 @@ export default function Workspace({
   }
   async function grade(word: Word, rating: RecallRating) {
     if (ratingInFlight.current) return;
-    const scrollIntent=reviewViewport.snapshot();
     ratingInFlight.current = true;++loadVersion.current;
     setPendingRating(rating);
     const owner = accountId.current;
@@ -520,7 +518,6 @@ export default function Workspace({
       }
       stopPronunciation();
       focusNextCard.current = true;
-      reviewViewport.advance(scrollIntent);
       setNow(reviewedAt);
       setRevealed(null);
       if (currentSession && entry) {
@@ -545,7 +542,6 @@ export default function Workspace({
   const sessionTotal = visibleSession?.queue.filter(entry => visibleSession.completed.includes(entry.eventId) || words.some(word => word.id === entry.id)).length ?? 0;
   const reviewedCount = visibleSession?.completed.length ?? 0;
   const card = randomMode ? words.find(word => word.id === reviewCard?.id) : due.find(word=>word.id===revealed)||due[0];
-  const reviewViewport=useReviewViewport(card?JSON.stringify([account,collection?.id,randomMode?session?.id:'due',randomMode?randomPosition:0,card.id]):'',!!card&&revealed===card.id,page==='review');
   useEffect(()=>{
     if(deleting||!deleteFocusPending.current)return;
     deleteFocusPending.current=false;
@@ -847,11 +843,11 @@ export default function Workspace({
                 </div> : null}
                 <Card
                   key={`${card.id}/${randomMode ? `${session?.id}/${randomPosition}` : "due"}`}
-                  ref={reviewViewport.card}
                   color={randomMode ? "coral" : collectionColor(card.id)}
-                  className="panel review-card wb-learning-card"
+                  className="panel review-card wb-learning-card wb-review-stage"
                 >
                   {randomMode&&<div className="review-card-tools"><IconButton icon="trash" label="Delete entry" variant="soft" disabled={busy} onClick={()=>void requestDelete(card)}/></div>}
+                  <div className="wb-review-study" tabIndex={0} role="region" aria-label="Vocabulary and answer"><div className="wb-review-study-content">
                   <VocabularyTitle text={prompt} translate={revealed===card.id} language={direction==='reverse'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'}/>
                   {(!randomMode || direction === "forward" || revealed === card.id) && (itemType(card)==='expression'?<ExpressionReviewAudio accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)} note={voiceMetadata.files.find(file=>file.item_id===card.id&&file.state==='active'&&file.stored&&!file.preserved_for_word)}/>:<ReviewPronunciation accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)}/>)}
                   {revealed === card.id && (
@@ -868,18 +864,23 @@ export default function Workspace({
                       <div className="wb-review-reference-tools"><DictionaryButton onRelatedSave={saveRelated} savedWords={dictionarySavedWords} word={card.word} meaning={card.meaning} example={card.example} details={<ContextExample labelExample item={card} owner={account} language={collection?.target_language} lookup={false}/>} collection={collection||undefined} onSaveMeaning={value => saveDictionaryMeaning(card, value)} />
                       <QuickTranslationAction/></div>
                       {reviewError&&<p role="status">{reviewError}</p>}
+                    </>
+                  ) : null}
+                  </div></div>
+                  <div className="wb-review-action-area">
+                  {revealed === card.id ? (
                       <div className="actions review-ratings" role="group" aria-label="How well did you recall it?" aria-busy={pendingRating!==null}>
                         <SelectableButton selected={pendingRating === "unsure"} className="secondary" disabled={busy||pendingRating!==null}
                           onClick={() => void grade(card, "unsure")}>Not sure</SelectableButton>
                         <SelectableButton selected={pendingRating === "sure"} variant="primary" disabled={busy||pendingRating!==null}
                           onClick={() => void grade(card, "sure")}>Sure</SelectableButton>
                       </div>
-                    </>
                   ) : (
-                    <Button ref={revealButton} className="review-reveal" onClick={() => {reviewViewport.reveal();setRevealed(card.id);}}>
-                      Reveal answer
+                    <Button ref={revealButton} className="review-reveal" onClick={() => {setRevealed(card.id);}}>
+                      Reveal meaning
                     </Button>
                   )}
+                  </div>
                 </Card>
               </>
             ) : (

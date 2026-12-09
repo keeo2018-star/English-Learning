@@ -140,7 +140,7 @@ test('Home due and caught-up counts, and Review share compact pronunciation and 
  await expect(toggle).toBeVisible();
  expect((await toggle.locator('..').locator('svg').boundingBox())!.width).toBe(20);
  await shot(page,'review-due');
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await shot(page,'review-revealed');
  await page.getByRole('button',{name:/Dictionary for/}).click();
  await page.getByRole('dialog').getByRole('button',{name:'Close'}).click();
@@ -173,7 +173,7 @@ for(const width of [320,375,390,430])test(`meaning editor stays above the simula
    Object.assign(window,{notedSimulateViewport:(value:number)=>{height=value;viewport.dispatchEvent(new Event('resize'));}});
  });
  await page.goto(width===390?'/review':'/library');
- if(width===390)await page.getByRole('button',{name:'Reveal answer'}).click();
+ if(width===390)await page.getByRole('button',{name:'Reveal meaning'}).click();
  const trigger=page.getByRole('button',{name:'Dictionary for callous'});
  await trigger.click();
  const dictionary=page.getByRole('dialog',{name:'Dictionary'});

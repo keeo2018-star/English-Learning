@@ -1,3 +1,4 @@
+import {completeExploreSet,type ExploreReference} from './explore-reference';
 import {learningLanguages,targetText,type TargetLanguage} from './collections';
 import {captureKey} from './add-editor';
 import {containsItem} from './example-quality';
@@ -5,15 +6,15 @@ import type {VocabularyDetails} from './vocabulary-details';
 import {itemType} from './learning';
 
 export type ExploreInput={topic:string;followups:string[];exclude:string[];target:TargetLanguage;explanation:'en'|'zh-CN';level:string};
-export type ExploreTerm={term:string;learning_language:TargetLanguage;content_type:'word'|'expression';short_meaning:string;part_of_speech?:string;usage_note?:string;example?:string;example_translation?:string;semantic_category:string};
-export type ExploreResult={learning_language:TargetLanguage;explanation_language:'en'|'zh-CN';items:ExploreTerm[];directions:string[]};
+export type ExploreTerm={term:string;learning_language:TargetLanguage;content_type:'word'|'expression';short_meaning:string;part_of_speech?:string;usage_note?:string;example?:string;example_translation?:string;semantic_category:string;reference?:ExploreReference};
+export type ExploreResult={learning_language:TargetLanguage;explanation_language:'en'|'zh-CN';items:ExploreTerm[];directions:string[];complete_set?:{id:string;expected:number;count:number;source:string}};
 export type ExploreSave={request_id?:string;word:string;meaning:string;example:string;item_type:'word'|'expression';example_source?:'ai'|'personal'|'dictionary'|null;learning_details?:VocabularyDetails};
 export const exploreKey=captureKey;
 // Editing a recommendation must not attach another headword's AI learning data.
 export function editedExploreTerm(original:ExploreTerm,changes:Partial<ExploreTerm>):ExploreTerm{
  const item={...original,...changes};
  if(item.term!==original.term){
-  item.part_of_speech=undefined;item.usage_note=undefined;item.content_type=itemType({word:item.term});
+  item.reference=undefined;item.part_of_speech=undefined;item.usage_note=undefined;item.content_type=itemType({word:item.term});
   if(item.example===original.example){item.example=undefined;item.example_translation=undefined;}
  }else{item.part_of_speech=original.part_of_speech;item.usage_note=original.usage_note;}
  return item;
@@ -30,6 +31,7 @@ export function exploreRequest(body:Record<string,unknown>,context:{target_langu
  return {topic,followups,exclude,target:context.target_language,explanation:context.explanation_language,level:/^(A[12]|B[12]|C[12]|beginner|intermediate|advanced)$/.test(context.proficiency_level)?context.proficiency_level:'unspecified'};
 }
 export function parseExplore(raw:unknown,input:ExploreInput):ExploreResult{
+ const reference=completeExploreSet(input);if(reference)return reference;
  const data=raw&&typeof raw==='object'?raw as Record<string,unknown>:{};
  if(data.learning_language!==input.target||data.explanation_language!==input.explanation||!Array.isArray(data.items)||data.items.length>16||!Array.isArray(data.directions))throw Error('Exploration does not match this Collection.');
  const explanation=(value:unknown,max:number)=>{const text=exploreText(value,max);if(text&&!(input.explanation==='zh-CN'?/\p{Script=Han}/u.test(text):/\p{Script=Latin}/u.test(text)&&!/\p{Script=Han}/u.test(text)))throw Error('Wrong explanation language.');return text;};

@@ -24,7 +24,7 @@ async function setup(page: Page) {
 }
 async function open(page: Page, mode: 'library' | 'review' = 'library') {
   await page.goto('/' + mode);
-  if (mode === 'review') await page.getByRole('button', { name: 'Reveal answer' }).click();
+  if (mode === 'review') await page.getByRole('button', { name: 'Reveal meaning' }).click();
   const trigger = page.getByRole('button', { name: `Dictionary for ${sampleWord.word}`, exact: true });
   await trigger.click();
   await expect(page.getByRole('dialog')).toBeVisible();

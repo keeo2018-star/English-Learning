@@ -49,7 +49,7 @@ test.describe('shared review speech fallback', () => {
     await speechMock(page); await setup(page);
     await expect.poll(async () => (await speaks(page)).length).toBe(1);
     expect((await speaks(page))[0].text).toBe('Take it easy.');
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     expect(await speaks(page)).toHaveLength(1);
     await page.getByRole('button', { name: 'Sure', exact: true }).click();
     await expect.poll(async () => (await speaks(page)).length).toBe(2);
@@ -58,13 +58,13 @@ test.describe('shared review speech fallback', () => {
     await setting.uncheck();
     await page.getByRole('button', { name: 'Random review', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Random review', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'Reveal answer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reveal meaning' })).toBeVisible();
     expect(await speaks(page)).toHaveLength(2);
     await page.getByRole('button', { name: 'Play pronunciation', exact: true }).click();
     await expect.poll(async () => (await speaks(page)).length).toBe(3);
     await setting.check();
     await expect.poll(async () => (await speaks(page)).length).toBe(4);
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     expect(await speaks(page)).toHaveLength(4);
     expect((await speaks(page)).every(event => !event.overlap && event.voice === 'en-GB')).toBe(true);
   });
@@ -73,7 +73,7 @@ test.describe('shared review speech fallback', () => {
     await expect.poll(async () => (await speaks(page)).length).toBe(1);
     expect((await speaks(page))[0].lang).toBe('en-GB');
     await page.evaluate(() => (window as unknown as { loadSpeechVoices: () => void }).loadSpeechVoices());
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     expect(await speaks(page)).toHaveLength(1);
   });
   test('browsers without speech support keep review usable', async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe('shared review speech fallback', () => {
     });
     await setup(page);
     await expect(page.getByRole('button', { name: 'Play pronunciation', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await expect(page.getByRole('button', { name: 'Sure', exact: true })).toBeVisible();
   });
 });

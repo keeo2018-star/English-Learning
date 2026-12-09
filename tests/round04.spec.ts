@@ -122,7 +122,7 @@ test('Dictionary returns focus to its trigger and keeps the revealed Review card
  await page.goto('/review');await language(page,'French');
  await expect(page.getByRole('heading',{name:'bonjour',exact:true})).toBeVisible();
  await shot(page,'review-hidden');
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  const trigger=page.getByRole('button',{name:'Dictionary for bonjour'});
  await expect(trigger).toBeVisible();await shot(page,'review-revealed');
  await page.locator('#app-content').focus();

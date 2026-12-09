@@ -40,7 +40,7 @@ test.describe('personal meanings and dictionary reference', () => {
         expect(writes).toHaveLength(1);
         await page.goto('/review');
         await expect(page.getByRole('button', { name: 'Dictionary for meticulous' })).toHaveCount(0);
-        await page.getByRole('button', { name: 'Reveal answer' }).click();
+        await page.getByRole('button', { name: 'Reveal meaning' }).click();
         await expect(page.getByText('做事特别仔细，一丝不苟', { exact: true })).toBeVisible();
         await page.getByRole('button', { name: 'Sure', exact: true }).click();
         await expect.poll(()=>stored).toMatchObject({ meaning: '做事特别仔细，一丝不苟', interval_days: 1 });

@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 import {aiConfigured} from '@/lib/ai-provider';
 import {exploreRequest,parseExplore} from '@/lib/explore';
+import {completeExploreSet} from '@/lib/explore-reference';
 import {generateExplore} from '@/lib/explore-provider';
 import {EnrichmentUnavailable} from '@/lib/dictionary-enrichment-provider';
 export const maxDuration=30;
@@ -22,6 +23,7 @@ export async function POST(request:Request){
   const context=await c.from('learning_collections').select('target_language,explanation_language,proficiency_level').eq('id',body.collectionId).eq('user_id',auth.data.user.id).maybeSingle();
   if(context.error||!context.data)return Response.json({message:'This Collection is unavailable. Reopen Explore from your active language.'},{status:403,headers});
   let input;try{input=exploreRequest(body,context.data as Parameters<typeof exploreRequest>[1]);}catch(error){return Response.json({message:error instanceof Error?error.message:'Invalid exploration request.'},{status:400,headers});}
+  const reference=completeExploreSet(input);if(reference)return Response.json({result:reference,cached:true},{headers});
   if(!aiConfigured())return Response.json({reason:'configuration',message:'AI exploration is not enabled. Your draft is kept; regular Add still works.'},{status:503,headers});
   // Owner-scoped existing cache/lease/quota RPCs. No new tables or service-role access.
   hash=createHash('sha256').update('noted-explore-v1:'+JSON.stringify(input)).digest('hex');

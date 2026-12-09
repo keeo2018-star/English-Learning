@@ -94,7 +94,7 @@ test('twenty Review entries show only eligible examples before grading',async({p
   await page.goto('/review');
   for(const [index,word] of words.entries()){
     await expect(page.getByRole('heading',{name:word,exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Reveal answer'}).click();
+    await page.getByRole('button',{name:'Reveal meaning'}).click();
     const card=page.locator('.review-card.wb-learning-card');
     const example=card.locator('[data-context-example]');
     if(before){
@@ -105,7 +105,7 @@ test('twenty Review entries show only eligible examples before grading',async({p
     if(index%5!==4){
       await expect(example.locator('[data-example-source]')).toHaveText(source(word));
       await expect(example.locator('[data-example-translation]')).toHaveText(translation(word));
-      await expect(example.locator('mark')).toHaveText(word);
+      await expect(example.locator('.wb-word-highlight')).toHaveText(word);
     }else await expect(example).toHaveCount(0);
     if(index===0&&pictures)await page.screenshot({path:`${pictures}/after-${browserName}-review-understated.png`});
     expect(scored).toBe(index);

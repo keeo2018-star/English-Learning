@@ -112,7 +112,7 @@ test.describe('Smart Add', () => {
     await mockCloud(page, route => route.fulfill({ json: [{ ...sampleWord, meaning: '' }] }));
     await page.goto('/review');
     await expect(page.getByRole('heading', { name: sampleWord.word, exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Reveal answer' }).click();
+    await page.getByRole('button', { name: 'Reveal meaning' }).click();
     await expect(page.getByText('No meaning saved yet. Open Dictionary to add one.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sure', exact: true })).toBeEnabled();
   });

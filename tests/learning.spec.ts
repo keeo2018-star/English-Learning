@@ -33,7 +33,7 @@ test("collect, persist, search, review, and delete a word in local demo", async 
   await expect(
     page.locator(".review-card").getByText("A happy discovery by chance"),
   ).not.toBeVisible();
-  await page.getByRole("button", { name: "Reveal answer" }).click();
+  await page.getByRole("button", { name: "Reveal meaning" }).click();
   await expect(
     page.locator(".review-card").getByText("A happy discovery by chance"),
   ).toBeVisible();

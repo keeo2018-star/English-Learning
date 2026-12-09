@@ -1,3 +1,5 @@
+> Superseded for Review layout by [global-ux.md](./global-ux.md): actions now stay in a dedicated card footer and only learning content scrolls. Toast and write-safety behavior described below is retained.
+
 # Review reveal and confirmations
 
 The persistent saved banner came from `saveEntry` writing a generic success string into the shared inline `message` state; only Add successes were classified as toasts. Review now confirms successful vocabulary writes with a `Saved to Library` toast, and successful Dictionary meaning edits with a short confirmation. Errors, offline sync information and actual compatibility warnings retain their existing handling.

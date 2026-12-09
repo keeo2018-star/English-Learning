@@ -19,7 +19,7 @@ test.describe('review controls stay stable during grading', () => {
     await page.goto('/review');
     const due = page.getByRole('button', { name: 'Due words', exact: true });
     await expect(due).toHaveClass(/wb-knockout/);
-    await page.getByRole('button', { name: 'Reveal answer', exact: true }).click();
+    await page.getByRole('button', { name: 'Reveal meaning', exact: true }).click();
     await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
     await due.evaluate(element => {
       const state = { element, styleWrites: 0, mask: (element as HTMLElement).style.getPropertyValue('--wb-knockout-mask') };

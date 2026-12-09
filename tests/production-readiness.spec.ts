@@ -56,7 +56,7 @@ test.describe("production UX regressions (mocked service)", () => {
       if (path === "/library")
         await expect(page.getByRole("region", { name: "Library results" }).getByRole("heading", { name: "a".repeat(120), exact: true })).toBeVisible();
       if (path === "/review")
-        await page.getByRole("button", { name: "Reveal answer" }).click();
+        await page.getByRole("button", { name: "Reveal meaning" }).click();
       if (path === "/add")
         await expect(page.getByRole("combobox", { name: "Word or phrase", exact: true })).toBeVisible();
       await expect
@@ -168,7 +168,7 @@ test.describe("production UX regressions (mocked service)", () => {
       return r.fulfill({ json: [sampleWord] });
     });
     await page.goto("/review");
-    await page.getByRole("button", { name: "Reveal answer" }).click();
+    await page.getByRole("button", { name: "Reveal meaning" }).click();
     const pending = page.waitForRequest(
       (r) =>
         r.url().startsWith(cloudOrigin + "/rest/v1/rpc/record_learning_review") &&

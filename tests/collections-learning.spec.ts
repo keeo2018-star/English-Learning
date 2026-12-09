@@ -56,10 +56,10 @@ test('Chinese resolves to French, manual meanings survive stale lookup, and Fren
 });
 
 test('English 17/30 resumes after a French session; offline ratings retain both Collections',async({page,context})=>{
- test.skip(!cloudUrl);const f=await setup(page,{many:true});await page.goto('/review?mode=random');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('max','30');for(let i=0;i<17;i++){await page.getByRole('button',{name:'Reveal answer',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();}await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','17');const ids=[...f.ratings.keys()];
- await choose(page,'French');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','0');await page.getByRole('button',{name:'Reveal answer',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.getByText('Review complete.',{exact:true})).toBeVisible();
- await choose(page,'English');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','17');expect(ids.every(id=>f.ratings.has(id))).toBe(true);await context.setOffline(true);await page.getByRole('button',{name:'Reveal answer',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','18');
- await choose(page,'French');await page.getByRole('button',{name:'Start another review',exact:true}).click();await page.getByRole('button',{name:'Reveal answer',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();await choose(page,'English');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','18');await context.setOffline(false);await expect.poll(()=>f.ratings.size).toBe(20);
+ test.skip(!cloudUrl);const f=await setup(page,{many:true});await page.goto('/review?mode=random');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('max','30');for(let i=0;i<17;i++){await page.getByRole('button',{name:'Reveal meaning',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();}await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','17');const ids=[...f.ratings.keys()];
+ await choose(page,'French');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','0');await page.getByRole('button',{name:'Reveal meaning',exact:true}).click();await page.getByRole('button',{name:'Not sure',exact:true}).click();await expect(page.getByText('Review complete.',{exact:true})).toBeVisible();
+ await choose(page,'English');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','17');expect(ids.every(id=>f.ratings.has(id))).toBe(true);await context.setOffline(true);await page.getByRole('button',{name:'Reveal meaning',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','18');
+ await choose(page,'French');await page.getByRole('button',{name:'Start another review',exact:true}).click();await page.getByRole('button',{name:'Reveal meaning',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();await choose(page,'English');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','18');await context.setOffline(false);await expect.poll(()=>f.ratings.size).toBe(20);
 });
 
 test('Profile settings persist independently and ordering stays separate from preferences',async({page})=>{
@@ -144,7 +144,7 @@ for(const width of [320,375,390,430,768,1440])test(`compact headers, consistent 
  await page.screenshot({path:`/tmp/noted-compact-profile-${width}.png`,fullPage:true});
 });
 
-test('dropdown keyboard navigation and selecting the current language preserve the current review session',async({page})=>{test.skip(!cloudUrl);await setup(page,{many:true});await page.goto('/review?mode=random');await page.getByRole('button',{name:'Reveal answer',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','1');await choose(page,'English');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','1');await languageTrigger(page).click();await page.keyboard.press('ArrowDown');await expect(page.getByRole('menuitemradio',{name:'French',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(languageTrigger(page)).toHaveAttribute('data-collection-name','French');await page.getByRole('link',{name:'Library',exact:true}).click();await expect(page.getByRole('heading',{name:'Library.',exact:true})).toBeVisible();await page.getByLabel('Search library',{exact:true}).fill('猫');await page.locator('.library-back').click();await expect(page).toHaveURL(/review\?mode=random/);await page.getByRole('link',{name:'Library',exact:true}).click();await expect(page.getByLabel('Search library',{exact:true})).toHaveValue('猫');});
+test('dropdown keyboard navigation and selecting the current language preserve the current review session',async({page})=>{test.skip(!cloudUrl);await setup(page,{many:true});await page.goto('/review?mode=random');await page.getByRole('button',{name:'Reveal meaning',exact:true}).click();await page.getByRole('button',{name:'Sure',exact:true}).click();await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','1');await choose(page,'English');await expect(page.getByRole('progressbar',{name:'Items reviewed'})).toHaveAttribute('value','1');await languageTrigger(page).click();await page.keyboard.press('ArrowDown');await expect(page.getByRole('menuitemradio',{name:'French',exact:true})).toBeFocused();await page.keyboard.press('Enter');await expect(languageTrigger(page)).toHaveAttribute('data-collection-name','French');await page.getByRole('link',{name:'Library',exact:true}).click();await expect(page.getByRole('heading',{name:'Library.',exact:true})).toBeVisible();await page.getByLabel('Search library',{exact:true}).fill('猫');await page.locator('.library-back').click();await expect(page).toHaveURL(/review\?mode=random/);await page.getByRole('link',{name:'Library',exact:true}).click();await expect(page.getByLabel('Search library',{exact:true})).toHaveValue('猫');});
 
 test('compact Add remains usable at keyboard height and the language menu clears bottom navigation',async({page})=>{
  test.skip(!cloudUrl);await page.setViewportSize({width:390,height:430});await setup(page);await page.goto('/add');await choose(page,'French');await languageTrigger(page).click();const menu=await page.getByRole('menu',{name:'Learning Collections',exact:true}).boundingBox(),nav=await page.getByRole('navigation',{name:'Main navigation'}).boundingBox();expect(menu!.y+menu!.height).toBeLessThanOrEqual(nav!.y);await page.keyboard.press('Escape');await input(page).fill('Je ne le formulerais pas de cette manière, mais nous pouvons trouver une meilleure solution.');await page.getByLabel('Meaning',{exact:true}).fill('我会换一种说法；可以找到更好的解决方式。');const save=page.getByRole('button',{name:'Add to my library +',exact:true});await save.scrollIntoViewIfNeeded();const bounds=await save.boundingBox(),navigation=await page.getByRole('navigation',{name:'Main navigation'}).boundingBox();expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(navigation!.y);await save.click();await expect(page.getByText('Added to Library',{exact:true})).toBeVisible();await expect(input(page)).not.toBeFocused();const field=await input(page).boundingBox(),header=await page.locator('.learning-header').boundingBox();expect(field!.y).toBeGreaterThanOrEqual(header!.y+header!.height-1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -184,14 +184,14 @@ test('AI candidates update all learning content without replacing notes or issui
  await page.screenshot({path:'/tmp/noted-round03-after/add-translation-context.png'});
  await page.getByRole('button',{name:'Translate with AI',exact:true}).click();
  await expect(page.getByRole('heading',{name:'lotus',exact:true})).toBeVisible();
- await expect(page.locator('mark')).toHaveText('lotuses');
- await expect(page.locator('mark')).toHaveCSS('background-color','rgb(193, 255, 50)');
+ await expect(page.locator('.wb-word-highlight')).toHaveText('lotuses');
+ await expect(page.locator('.wb-word-highlight')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
  await page.screenshot({path:'/tmp/noted-round03-after/add-candidates.png'});
  await page.locator('summary').filter({hasText:'Personal notes'}).click();
  await page.getByRole('textbox',{name:'My Context'}).fill('Private note');
  await page.getByRole('button',{name:/lotus flower/}).click();
  await expect(page.getByRole('textbox',{name:'Meaning',exact:true})).toHaveValue('莲花的花朵');
- await expect(page.locator('mark')).toHaveText('lotus flower');
+ await expect(page.locator('.wb-word-highlight')).toHaveText('lotus flower');
  await expect(page.getByText('她拍下了一朵莲花。')).toBeVisible();
  await page.getByRole('button',{name:/Add to my library/}).scrollIntoViewIfNeeded();
  await page.screenshot({path:'/tmp/noted-round03-after/add-selected-example.png'});
@@ -207,10 +207,10 @@ test('AI candidates update all learning content without replacing notes or issui
  await page.getByRole('button',{name:'Dictionary for lotus flower'}).click();
  await expect(page.getByText('她拍下了一朵莲花。')).toBeVisible();
  await page.locator('summary').filter({hasText:'Personal note'}).click();await expect(page.getByText('Private note', {exact:false})).toBeVisible();
- await expect(page.getByRole('dialog').locator('mark').first()).toHaveText('lotus flower');
+ await expect(page.getByRole('dialog').locator('.wb-word-highlight').first()).toHaveText('lotus flower');
  fixture.rows.splice(0,3);
  await page.goto('/review?mode=random');
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.getByText('她拍下了一朵莲花。')).toBeVisible();
  await page.locator('summary').filter({hasText:'Personal note'}).click();await expect(page.getByText('Private note', {exact:false})).toBeVisible();
  expect(calls).toBe(1);
@@ -382,7 +382,7 @@ test('Review keeps loading distinct from an empty collection', async ({page}) =>
   await expect(page.getByText('Loading your library…')).toBeVisible();
   await expect(page.getByRole('heading',{name:'Make room for your first word.'})).toHaveCount(0);
  } finally {release();}
- await expect(page.getByRole('button',{name:'Reveal answer'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Reveal meaning'})).toBeVisible();
 });
 
 test('Dictionary offers one compact pronunciation control in French, Spanish and Chinese', async ({page}) => {

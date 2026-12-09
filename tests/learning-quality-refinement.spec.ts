@@ -28,7 +28,7 @@ test.skip(!cloudUrl,'Uses an isolated mocked authenticated backend, never produc
 
 for(const width of [320,375,390,430,768,1280])test(`concise sense, progressive Dictionary and safe layout at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height:844});const state=await fixture(page);await page.goto('/review');
- await page.getByRole('button',{name:'Reveal answer'}).click();
+ await page.getByRole('button',{name:'Reveal meaning'}).click();
  await expect(page.locator('.wb-meaning-reveal')).toHaveText(fruit);
  await expect(page.locator('[data-example-source]')).toHaveText(sentence);
  await expect(page.locator('[data-context-example]')).not.toContainText('clan');

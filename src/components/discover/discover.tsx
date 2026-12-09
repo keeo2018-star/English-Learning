@@ -137,7 +137,7 @@ export default function Discover() {
   </Card> : !data ? !error && <LoadingState label="Finding your place…" /> : <>
    {assessment?.status === 'in_progress' && assessment.question ? <section aria-label="Vocabulary check">
     <div className={styles.progress}><span>{assessment.responses.length + 1} / 16</span><progress aria-label="Vocabulary check progress" value={assessment.responses.length} max={16} /></div>
-    <Card className={`${styles.blue} wb-learning-card`} key={cardKey}><Pill>{posLabel(assessment.question.pos)}</Pill><h2 ref={wordHeading} tabIndex={-1} className={`wb-learning-content ${styles.word}`}>{assessment.question.word}</h2>
+    <Card className={`${styles.blue} wb-learning-card wb-motion-card`} key={cardKey}><Pill>{posLabel(assessment.question.pos)}</Pill><h2 ref={wordHeading} tabIndex={-1} className={`wb-learning-content ${styles.word}`}>{assessment.question.word}</h2>
      <PronunciationControl text={assessment.question.word} accent="UK" compact />
      {assessment.question.example && assessment.question.example_translation && <blockquote className="wb-learning-content">{assessment.question.example}</blockquote>}
      <p>What does this word mean?</p><div className={styles.choices} role="group" aria-label="Meaning choices">{assessment.question.choices.map((option, index) => <SelectableButton key={option.id} selected={choice?.key === cardKey && choice.id === option.id} className="wb-control wb-control-outline" disabled={busy} onClick={() => answer(option.id)}><span aria-hidden="true">{String.fromCharCode(65 + index)}.</span> {option.meaning}</SelectableButton>)}</div>
@@ -153,7 +153,7 @@ export default function Discover() {
    </Card> : !data.daily ? <Button disabled={busy} onClick={() => void perform('daily')}>Open next words</Button> : item && progress ? <section aria-label="Discover batch">
     <div className={styles.batchHeader}><div className={styles.dailyHeader}><h2>{data.daily.items.length === 10 ? 'Your next 10.' : 'Your next picks.'}</h2><p>Picked for your current level.</p></div>{discoverOptions}</div>
     <div className={styles.progress}><span>{progress.completed + 1} / {data.daily.items.length}</span><progress aria-label="Discover batch progress" value={progress.completed} max={Math.max(1, data.daily.items.length)} /></div>
-    <Card className={`${styles.blue} wb-learning-card`} key={cardKey}>
+    <Card className={`${styles.blue} wb-learning-card wb-motion-card`} key={cardKey}>
      <h2 data-quick-text={revealed===cardKey||undefined} lang="en" ref={wordHeading} tabIndex={-1} className={`wb-learning-content ${styles.word}`}>{item.word}</h2><PronunciationControl text={item.word} accent="UK" compact />
      {revealed !== cardKey ? <><p>Do you know this word?</p><Button onClick={() => setRevealed(cardKey)}>Reveal meaning</Button></> : <>
       <Pill>{posLabel(item.pos)}</Pill><p data-quick-text lang="zh-CN" ref={meaningParagraph} tabIndex={-1} className={`wb-learning-content ${styles.meaning}`}>{item.meaning}</p>{item.example && item.example_translation && <blockquote className={`wb-learning-content ${styles.reviewedExample}`}>

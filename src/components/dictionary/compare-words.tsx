@@ -1,4 +1,5 @@
 'use client';
+import {HighlightWord} from './highlight-word';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import type {EnrichmentInput} from '@/lib/dictionary-enrichment';
 import {comparisonKey,legacyComparison,type ComparisonInput,type WordComparison} from '@/lib/word-comparison';
@@ -23,7 +24,7 @@ export function ComparisonCards({result,language,target}:{result:WordComparison;
    </dl>}
   </article>)}</div>
   {result.key_difference&&<section className={styles.keyDifference} aria-label="Key Difference"><h4>Key Difference</h4><p data-quick-text lang={language}>{result.key_difference}</p></section>}
-  {examples.length>0&&<Disclosure lazy label={result.legacy?'Examples & earlier notes':'Contrasting examples'}>{examples.map(item=><div key={item.term} className={styles.comparisonExample}><h4 lang={target}>{item.term}</h4>{item.example&&<p data-quick-text lang={target}>{item.example}</p>}{item.legacyNote&&<p data-quick-text lang={language} className={styles.credit}>{item.legacyNote}</p>}</div>)}</Disclosure>}
+  {examples.length>0&&<Disclosure lazy label={result.legacy?'Examples & earlier notes':'Contrasting examples'}>{examples.map(item=><div key={item.term} className={styles.comparisonExample}><h4 lang={target}>{item.term}</h4>{item.example&&<p data-quick-text lang={target}><HighlightWord text={item.example} target={item.term} language={target}/></p>}{item.legacyNote&&<p data-quick-text lang={language} className={styles.credit}>{item.legacyNote}</p>}</div>)}</Disclosure>}
  </section>;
 }
 export function CompareWords({input,state,candidates,connections}:{connections?:ConnectionsState;input:EnrichmentInput|null;state:ReturnType<typeof useLearningNotes>;candidates:string[]}){

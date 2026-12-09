@@ -135,7 +135,7 @@ test.describe("real Supabase", () => {
           .locator(".review-card")
           .getByRole("heading", { name: marker, exact: true }),
       ).toBeVisible();
-      await page.getByRole("button", { name: "Reveal answer" }).click();
+      await page.getByRole("button", { name: "Reveal meaning" }).click();
       await expect(
         page.locator(".review-card").getByText("A temporary learning item"),
       ).toBeVisible();
@@ -312,7 +312,7 @@ test.describe("real Supabase", () => {
           .locator(".review-card")
           .getByRole("heading", { name: marker, exact: true }),
       ).toBeVisible();
-      await a.getByRole("button", { name: "Reveal answer" }).click();
+      await a.getByRole("button", { name: "Reveal meaning" }).click();
       await expect(
         a.locator(".review-card").getByText("Live integration test meaning"),
       ).toBeVisible();

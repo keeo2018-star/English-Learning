@@ -77,7 +77,7 @@ test('Explore route authenticates, enforces Collection ownership, consent, cache
   assert.equal((await post({},false)).status,401);auth=false;assert.equal((await post()).status,401);auth=true;
   assert.equal((await post({consent:false})).status,400);assert.equal((await post({topic:'x'.repeat(21000)})).status,413);
   owned=false;assert.equal((await post()).status,403);owned=true;assert.equal(calls,0);assert.deepEqual(filters.at(-1),['user_id','owner']);
-  process.env.GEMINI_FREE_TIER_ENABLED='false';assert.equal((await post()).status,503);assert.equal(calls,0);process.env.GEMINI_FREE_TIER_ENABLED='true';
+  process.env.GEMINI_FREE_TIER_ENABLED='false';assert.equal((await post()).status,503);assert.equal(calls,0);const complete=await post({topic:'All twelve zodiac signs'});assert.equal(complete.status,200);assert.equal((await complete.json()).result.items.length,12);assert.equal(calls,0);assert.equal(rpcNames.length,0);process.env.GEMINI_FREE_TIER_ENABLED='true';
   status='limited';assert.equal((await post()).status,429);status='pending';assert.equal((await post()).status,202);assert.equal(calls,0);
   status='reserved';assert.equal((await post()).status,200);assert.equal(calls,1);assert.equal((await(await post()).json()).cached,true);assert.equal(calls,1);
   assert.equal(new Set(hashes).size,1);assert(rpcNames.includes('noted_ai_finish'));

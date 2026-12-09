@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Sheet} from '@/components/ui/sheet';
+import {Collapse} from '@/components/ui/collapse';
 import {Button} from '@/components/ui/button';
 import {Icon,IconButton} from '@/components/ui/icon';
 import {ImeInput,ImeTextarea} from '@/components/ui/ime-field';
@@ -66,7 +67,7 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
   try{
    const word=exploreText(item.term,120),meaning=exploreText(item.short_meaning,2000),example=exploreText(item.example||'',500);
    if(!targetText(word,target,120)||!meaning)throw Error('Enter a valid vocabulary title and meaning before saving.');
-   const changed=word!==original.term||example!==(original.example||''),input:ExploreSave={word,meaning,example,item_type:item.content_type,example_source:changed?'personal':'ai',learning_details:{source:'ai',sourceLanguage:target,explanationLanguage:explanation,partOfSpeech:item.part_of_speech,usage:item.usage_note,...(!changed&&example&&item.example_translation?{exampleTranslation:item.example_translation}:{}),exampleSource:changed?'personal':'ai'}};
+   const changed=word!==original.term||example!==(original.example||''),input:ExploreSave={word,meaning,example,item_type:item.content_type,example_source:example?(changed?'personal':'ai'):null,learning_details:{source:item.reference?'reference':'ai',reference:item.reference,sourceLanguage:target,explanationLanguage:explanation,partOfSpeech:item.part_of_speech,usage:item.usage_note,...(!changed&&example&&item.example_translation?{exampleTranslation:item.example_translation}:{}),...(example?{exampleSource:changed?'personal' as const:'ai' as const}:{})}};
    const fingerprint=JSON.stringify(input);let request=ids.current.get(key);if(!request||request.fingerprint!==fingerprint){request={fingerprint,id:crypto.randomUUID()};ids.current.set(key,request);}
    await onSave({...input,request_id:request.id});
    update(s=>({...s,saved:[...s.saved,item.term]}));return 'saved';
@@ -86,7 +87,7 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
   <button ref={trigger} type="button" className={`text-button ${styles.entry}`} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}><Icon name="discover" size={16}/> Explore with AI</button>
   {open&&<Sheet title="Explore with AI" onClose={close} onBackdrop portal bodyRef={body} returnFocus={trigger}>
    <div className={styles.explore} data-explore data-language-target={target}>
-    <p className={styles.disclosure}>Your prompt and follow-ups are sent to Gemini. Suggestions are AI-generated, not verified dictionary entries. {learningLanguages[target].label} · {explanation==='zh-CN'?'中文解释':'English explanations'}</p>
+    <p className={styles.disclosure}>Your prompt and follow-ups are sent to Gemini. AI suggestions are not verified dictionary entries. Complete reference sets are labelled separately. {learningLanguages[target].label} · {explanation==='zh-CN'?'中文解释':'English explanations'}</p>
     {!collection||!owner?<p role="status">Choose a learning Collection and sign in to explore. Regular Add remains available.</p>:<>
     {!session.batches.length?<>
      <form className={styles.promptForm} onSubmit={event=>{event.preventDefault();event.stopPropagation();if(!imeBlocksSubmit(event.currentTarget,event.timeStamp))void generate();}}>
@@ -99,21 +100,22 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
      {confirmNew&&<div className={styles.notice} role="group" aria-label="Start a new topic?"><p>Replace this exploration? Saved entries stay in your Library.</p><Button variant="secondary" size="small" onClick={()=>setConfirmNew(false)}>Keep exploring</Button><Button size="small" onClick={newTopic}>Start new topic</Button></div>}
      <div className={styles.resultTools}><span>{entries.length} suggestions</span>{eligible.length>0&&<Button variant="secondary" size="small" compactSurface disabled={batchBusy||saving.length>0} aria-busy={batchBusy} onClick={()=>void saveAll()}>{batchBusy?'Saving…':'Save all new'}</Button>}</div>
      {session.batches.map((batch,index)=>{const groups=[...new Set(batch.result.items.map(item=>item.semantic_category))];return <section className={styles.batch} key={index} aria-label={index?batch.label:'Vocabulary suggestions'}>
+      {batch.result.complete_set&&<p className={styles.disclosure}><a href={batch.result.complete_set.source} target="_blank" rel="noreferrer">Complete reference set · {batch.result.complete_set.count} / {batch.result.complete_set.expected}</a></p>}
       {index>0&&<p className={styles.followupLabel}>{batch.label}</p>}
       {!batch.result.items.length&&<p role="status" className={styles.disclosure}>No new useful vocabulary was returned. Refine your request below.</p>}
-      {groups.map(group=><section key={group} className={styles.group}>{group&&<h3 lang={explanation}>{group}</h3>}{batch.result.items.filter(item=>item.semantic_category===group).map(original=>{
+      {groups.map(group=><section key={group} className={styles.group}>{group&&<h3 lang={explanation}>{group}</h3>}<div className={styles.itemsGrid}>{batch.result.items.filter(item=>item.semantic_category===group).map(original=>{
        const key=exploreKey(original.term),item=edited(original,session),isSaved=known.has(exploreKey(item.term)),expanded=session.expanded.includes(key),edit=editing.includes(key);
-       return <article key={key} className={styles.item} data-explore-term={original.term}>
-        <div className={styles.row}><button type="button" className={styles.term} aria-label={'Explore '+item.term} aria-expanded={expanded} onClick={()=>toggle(key)}><strong lang={target}>{item.term||original.term}</strong><span lang={explanation}>{item.short_meaning}</span><Icon name="chevronDown" size={16}/></button><IconButton icon={isSaved?'check':'add'} label={(isSaved?'Saved ':'Save ')+item.term} disabled={isSaved||batchBusy||saving.length>0} aria-busy={saving.includes(key)} onClick={()=>void save(original)}/></div>
-        {expanded&&<div className={styles.details}>
+       return <article key={key} className={styles.item} data-wide={expanded||item.term.length>22||item.term.trim().split(/\s+/).length>2||undefined} data-saved={isSaved||undefined} data-explore-term={original.term}>
+        <div className={styles.row}><button type="button" className={styles.term} aria-label={'Explore '+item.term} aria-expanded={expanded} onClick={()=>toggle(key)}><strong lang={target}>{item.term||original.term}</strong><span lang={explanation}>{item.short_meaning}</span></button><IconButton icon={isSaved?'check':'add'} label={(isSaved?'Saved ':'Save ')+item.term} disabled={isSaved||batchBusy||saving.length>0} aria-busy={saving.includes(key)} onClick={()=>void save(original)}/></div>
+        <Collapse open={expanded}><div className={styles.details}>
          {item.usage_note&&<p lang={explanation}>{item.usage_note}</p>}
          {item.example&&<div className={styles.example}><p lang={target}><HighlightWord text={item.example} target={item.term} language={target}/></p>{item.example_translation&&<p lang={explanation}>{item.example_translation}</p>}</div>}
          <div className={styles.actions}><PronunciationControl text={item.term} language={target} compact/><DictionaryButton word={item.term} meaning={item.short_meaning} example={item.example} collection={collection} savedWords={[...library.map(x=>x.word),...session.saved]} onRelatedSave={onSave}/>{!isSaved&&<button className="text-button" type="button" disabled={batchBusy||saving.length>0} aria-expanded={edit} onClick={()=>setEditing(s=>s.includes(key)?s.filter(x=>x!==key):[...s,key])}>Edit before saving</button>}</div>
          {edit&&!isSaved&&<div className={styles.editor}><label>Vocabulary<ImeInput aria-label={'Vocabulary for '+original.term} lang={target} value={item.term} onValueChange={term=>changeItem(original,{term})} maxLength={120} readOnly={batchBusy||saving.length>0} autoCapitalize="none"/></label><label>My meaning<ImeTextarea aria-label={'Meaning for '+original.term} lang={explanation} value={item.short_meaning} onValueChange={short_meaning=>changeItem(original,{short_meaning})} maxLength={2000} rows={2} readOnly={batchBusy||saving.length>0}/></label><label>Example<ImeTextarea aria-label={'Example for '+original.term} lang={target} value={item.example||''} onValueChange={example=>changeItem(original,{example,example_translation:undefined})} rows={2} maxLength={500} readOnly={batchBusy||saving.length>0}/></label></div>}
-        </div>}
+        </div></Collapse>
         {Object.hasOwn(saveErrors,key)&&saveErrors[key]&&<p className={styles.error} role="alert">{saveErrors[key]} <button type="button" className="text-button" disabled={batchBusy||saving.length>0} onClick={()=>void save(original)}>Retry save</button></p>}
        </article>;
-      })}</section>)}
+      })}</div></section>)}
      </section>;})}
      {saveNotice&&<p className={styles.disclosure} role="status">{saveNotice}</p>}
      {canContinue?<div className={styles.deeper}><h3>Explore deeper</h3><div className={styles.directions}>{directions.map(direction=><button type="button" key={direction} disabled={busy} onClick={()=>void generate(direction)} lang={explanation}>{direction}<Icon name="right" size={16}/></button>)}</div><form className={styles.followup} onSubmit={event=>{event.preventDefault();event.stopPropagation();if(!imeBlocksSubmit(event.currentTarget,event.timeStamp))void generate(state.current.followup);}}><ImeInput aria-label="Ask more" placeholder="Ask more…" value={session.followup} maxLength={300} readOnly={busy} onValueChange={followup=>{update(s=>({...s,followup}));setError('');}} enterKeyHint="go"/><IconButton type="submit" icon="right" label="Explore follow-up" disabled={busy||!session.followup.trim()}/></form>{busy&&<p role="status" className={styles.disclosure}>Exploring… Your earlier results are kept.</p>}</div>:<p className={styles.disclosure}>Start a new topic to explore further. Saved entries stay in your Library.</p>}

@@ -78,7 +78,7 @@ test('Review Dictionary keeps one border after touch dismissal and has distinct 
     json: { word: sampleWord.word, phonetics: [], chinese: [], english: [], examples: [], synonyms: [] },
   }));
   await page.goto('/review');
-  await page.getByRole('button', { name: 'Reveal answer' }).click();
+  await page.getByRole('button', { name: 'Reveal meaning' }).click();
   const trigger = page.getByRole('button', { name: 'Dictionary for ' + sampleWord.word });
   const original = await appearance(trigger);
   const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);

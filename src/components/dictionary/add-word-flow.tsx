@@ -462,8 +462,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       {status && <p className={styles.meaningStatus} role="status">{status}</p>}
     </div>
     {suggestedExample&&(exampleSource==='ai'||senseEvidence(meaning,selectedCandidate?.exampleTranslation||'',suggestedExample,word))&&<blockquote className={styles.previewExample}>
-      {selectedCandidate?.source==='ai'&&!selectedCandidate.highlight?suggestedExample:
-        <HighlightWord text={suggestedExample} target={word} surface={selectedCandidate?.highlight} language={target}/>}
+      {<HighlightWord text={suggestedExample} target={word} surface={selectedCandidate?.highlight} language={target}/>}
       {selectedCandidate?.exampleTranslation&&<small>{selectedCandidate.exampleTranslation}</small>}
       {exampleSource==='ai'&&<small>AI-generated example</small>}</blockquote>}
     <div className={styles.previewSettings}>
