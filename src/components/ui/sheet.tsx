@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { IconButton } from './icon';
+import {useSheetSwipe} from './use-sheet-swipe';
 
 let locks = 0;
 let unlockPage = () => {};
@@ -95,39 +96,14 @@ export function Sheet({ title, onClose, busy, children, id, wide, bodyRef, retur
     const observer=new ResizeObserver(update);observer.observe(dialog);update();
     return()=>{cancelAnimationFrame(frame);observer.disconnect();body.removeEventListener('focusin',focus);body.removeEventListener('focusout',blur);viewport?.removeEventListener('resize',update);viewport?.removeEventListener('scroll',update);window.removeEventListener('resize',update);};
   },[]);
-  useEffect(() => {
-    const node=header.current, dialog=element.current;
-    if(!swipe||busy||!node||!dialog)return;
-    let start:{x:number;y:number;distance:number}|null=null;
-    const reset=()=>{start=null;dialog.style.removeProperty('--wb-sheet-drag');delete dialog.dataset.dragging;};
-    const begin=(event:TouchEvent)=>{
-      reset();
-      if(!matchMedia('(max-width: 699px)').matches||event.touches.length!==1||
-        (event.target instanceof Element&&event.target.closest('button,a,input')))return;
-      const touch=event.touches[0];start={x:touch.clientX,y:touch.clientY,distance:0};
-    };
-    const move=(event:TouchEvent)=>{
-      if(!start||event.touches.length!==1)return;
-      const touch=event.touches[0],dy=touch.clientY-start.y,dx=Math.abs(touch.clientX-start.x);
-      if(dy<0||dx>Math.max(12,dy)){reset();return;}
-      if(dy<8)return;
-      if(event.cancelable)event.preventDefault();
-      start.distance=dy;dialog.dataset.dragging='true';dialog.style.setProperty('--wb-sheet-drag',Math.min(dy,180)+'px');
-    };
-    const end=()=>{const close=(start?.distance??0)>=96;reset();if(close)onClose();};
-    node.addEventListener('touchstart',begin,{passive:true});
-    node.addEventListener('touchmove',move,{passive:false});
-    node.addEventListener('touchend',end);
-    node.addEventListener('touchcancel',reset);
-    return()=>{reset();node.removeEventListener('touchstart',begin);node.removeEventListener('touchmove',move);
-      node.removeEventListener('touchend',end);node.removeEventListener('touchcancel',reset);};
-  },[busy,onClose,swipe]);
-  const sheet = <dialog ref={element} id={id} className="language-sheet wb-bottom-sheet" data-wide={wide||undefined} aria-labelledby={heading}
+  useSheetSwipe(element,header,innerBody,!!swipe&&!busy&&!keyboard,dismiss,swipe!==undefined);
+
+  const sheet = <dialog ref={element} id={id} className="language-sheet wb-bottom-sheet" data-wide={wide||undefined} data-swipe={swipe!==undefined||undefined} aria-labelledby={heading}
     onPointerDown={event=>{backdropPointer.current=event.target===event.currentTarget;}}
     onClick={event=>{if(onBackdrop&&backdropPointer.current&&event.target===event.currentTarget)dismiss();backdropPointer.current=false;}}
     onCancel={event => { event.preventDefault(); dismiss(); }}>
     <div className="wb-sheet-layout">
-      <header ref={header} className="wb-sheet-header" data-dictionary-drag-handle={swipe!==undefined||undefined}><h2 id={heading} ref={titleTarget} tabIndex={-1}>{title}</h2>
+      <header ref={header} className="wb-sheet-header" data-dictionary-drag-handle={swipe!==undefined||undefined} data-swipe-enabled={swipe&&!busy&&!keyboard||undefined}>{swipe!==undefined&&<span className="wb-sheet-drag-handle" aria-hidden="true"/>}<h2 id={heading} ref={titleTarget} tabIndex={-1}>{title}</h2>
         <div className="wb-sheet-header-actions">{keyboard&&<button type="button" className="text-button" onClick={()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();}}>Done</button>}
         <IconButton icon="close" label="Close" variant="soft" disabled={busy} onClick={dismiss}/></div>
       </header>
