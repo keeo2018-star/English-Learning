@@ -51,7 +51,11 @@ test.describe('adaptive Random Review', () => {
       expect(entry.interval_days).toBe(1);
     }
     await page.goto('/library');
-    await expect(page.locator('.wb-familiarity')).toHaveText(['Sure', 'Sure', 'Sure']);
+    for(const entry of store.entries()){
+      await page.getByRole('button',{name:'Dictionary for '+entry.word,exact:true}).click();
+      await expect(page.getByRole('dialog').getByText('Last review: Sure',{exact:true})).toBeVisible();
+      await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
@@ -95,13 +99,13 @@ test.describe('adaptive Random Review', () => {
     await page.getByRole('button', { name: 'Reveal answer' }).click();
     await page.getByRole('button', { name: 'Not sure', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Review complete.' })).toBeVisible();
-    await page.goto('/library'); await expect(page.locator('.wb-familiarity')).toHaveText('Not sure');
+    await page.goto('/library');await page.getByRole('button',{name:'Dictionary for alpha',exact:true}).click();await expect(page.getByRole('dialog').getByText('Last review: Not sure',{exact:true})).toBeVisible();
     expect(store.entries()[0].review_state?.last_rating).toBe('unsure');
   });
 
   for (const mode of ['reverse', 'context']) test(`${mode} hides the answer and its pronunciation until reveal`, async ({ page }) => {
     await page.addInitScript(value => { Math.random = () => value; }, mode === 'reverse' ? .8 : .95);
-    await mockCloud(page, route => route.fulfill({ json: [{ ...sampleWord, word: 'caught off guard', meaning: '猝不及防', example: 'I was caught off guard by the question.' }] }));
+    await mockCloud(page, route => route.fulfill({ json: [{ ...sampleWord, word: 'caught off guard', meaning: '猝不及防', example: 'I was caught off guard by the question.',example_source:'personal' }] }));
     await page.route('**/api/dictionary?*', route => route.fulfill({ status: 404, json: {} }));
     await page.goto('/review?mode=random');
     await expect(page.locator('.review-card h2')).toHaveText(mode === 'reverse' ? '猝不及防' : 'I was _____ by the question.');

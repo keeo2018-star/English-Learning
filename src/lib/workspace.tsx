@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import {Icon,IconButton} from "@/components/ui/icon";
 import {Segments} from '@/components/ui/segments';
 import {Toast} from '@/components/ui/toast';
+import {useConfirmation} from './use-confirmation';
+import {useReviewViewport} from './use-review-viewport';
 import {vocabularyDetails, type VocabularyDetails} from './vocabulary-details';
 import {Select} from '@/components/ui/select';
 import { useEffect, useState, useCallback, useRef, useMemo, useDeferredValue } from "react";
@@ -103,6 +105,7 @@ export default function Workspace({
   const learning = useCollections(user?.id);
   const original = learning.collections.find(c=>c.target_language==='en'&&c.explanation_language==='zh-CN');
   const collection = learning.enabled ? learning.active : original||null;
+  const confirmation=useConfirmation(JSON.stringify([page,randomMode,collection?.id,user?.id]));
   const contextMissing=!!user&&allWords.some(item=>item.collection_id)&&!learning.collections.length;
   const [allLanguages,setAllLanguages] = useState(false);
   const sessionScope = collection && collection.id!==original?.id ? collection.id : undefined;
@@ -281,6 +284,7 @@ export default function Workspace({
   };
   async function saveEntry(input: NewLearningItem,propagate=false,requestId?:string): Promise<SaveResult> {
     if (saving.current) return null;
+    const confirmSaved=confirmation.begin();
     saving.current = true;
     setBusy(true);
     setMessage("");
@@ -311,7 +315,7 @@ export default function Workspace({
       const savedContext=learning.collections.find(c=>c.id===created?.collection_id)||collection;
       if(created&&user&&!created.example?.trim()&&created.learning_details?.source!=='ai'&&isOriginalEnglish(savedContext))void afterSaveAi(user.id,created.word);
       if(created&&!created.learning_details&&isOriginalEnglish(savedContext)&&!created.example?.trim())void resolveExample(user?.id||"local-demo",created);
-      if(page!=='add')setMessage("Word saved. Ready for your next review.");
+      if(page!=='add')confirmSaved('Saved to Library');
       return created;
     } catch (error) {
       if(propagate)throw error;
@@ -386,6 +390,7 @@ export default function Workspace({
     }
   }
   async function saveDictionaryMeaning(word: Word, value: string) {
+    const confirmMeaning=confirmation.begin();
     const meaning = value.trim();
     if (!meaning || meaning.length > 2000) throw new Error("Enter a meaning between 1 and 2,000 characters.");
     if (saving.current) throw new Error("A save is already in progress. Please try again.");
@@ -400,7 +405,7 @@ export default function Workspace({
         if (accountId.current !== user.id) throw new Error("Your account changed. Please reopen the item.");
         setWords(previous => previous.map(item => item.id === word.id ? data : item));
       } else persistLocal(allWords.map(item => item.id === word.id ? { ...item, meaning } : item));
-      setMessage("Meaning updated.");
+      if(page==='review')confirmMeaning('Meaning updated.');else setMessage("Meaning updated.");
     } finally { saving.current = false; setBusy(false); }
   }
   async function edit(e: React.FormEvent<HTMLFormElement>, word: Word) {
@@ -457,6 +462,7 @@ export default function Workspace({
   }
   async function grade(word: Word, rating: RecallRating) {
     if (ratingInFlight.current) return;
+    const scrollIntent=reviewViewport.snapshot();
     ratingInFlight.current = true;++loadVersion.current;
     setPendingRating(rating);
     const owner = accountId.current;
@@ -514,6 +520,7 @@ export default function Workspace({
       }
       stopPronunciation();
       focusNextCard.current = true;
+      reviewViewport.advance(scrollIntent);
       setNow(reviewedAt);
       setRevealed(null);
       if (currentSession && entry) {
@@ -538,6 +545,7 @@ export default function Workspace({
   const sessionTotal = visibleSession?.queue.filter(entry => visibleSession.completed.includes(entry.eventId) || words.some(word => word.id === entry.id)).length ?? 0;
   const reviewedCount = visibleSession?.completed.length ?? 0;
   const card = randomMode ? words.find(word => word.id === reviewCard?.id) : due.find(word=>word.id===revealed)||due[0];
+  const reviewViewport=useReviewViewport(card?JSON.stringify([account,collection?.id,randomMode?session?.id:'due',randomMode?randomPosition:0,card.id]):'',!!card&&revealed===card.id,page==='review');
   useEffect(()=>{
     if(deleting||!deleteFocusPending.current)return;
     deleteFocusPending.current=false;
@@ -644,11 +652,11 @@ export default function Workspace({
       {page==='library'&&learning.enabled?<Link href={searchParams.get('review')==='random'?'/review?mode=random':'/review'} className="library-back"><Icon name="left" size={16}/> Review</Link>:page !== "add" && (
         <nav className="review-modes" aria-label="Learning navigation">
           {page === "review" ? <Segments label="Review mode">
-            <SelectableButton className="secondary" selected={!randomMode} disabled={busy}
+            <SelectableButton className="secondary" selected={!randomMode} disabled={busy||pendingRating!==null} data-rating-lock={pendingRating!==null||undefined}
               onClick={() => { if (ratingInFlight.current) return; if (!randomMode) { prepareReviewPronunciation(); return; } stopPronunciation(); prepareReviewPronunciation();  setRevealed(null); setMessage(""); router.replace("/review", { scroll: false }); }}>
               Due words
             </SelectableButton>
-            <SelectableButton className="secondary" selected={randomMode} disabled={busy || !ready || !!loadError || (!!supabase && !user) || !words.length}
+            <SelectableButton className="secondary" selected={randomMode} disabled={busy || pendingRating!==null || !ready || !!loadError || (!!supabase && !user) || !words.length} data-rating-lock={pendingRating!==null||undefined}
               onClick={() => { if (ratingInFlight.current) return; if (!randomMode) { stopPronunciation(); prepareReviewPronunciation();  setSession(null); setRevealed(null); router.replace("/review?mode=random", { scroll: false }); } }}>
               Random review
             </SelectableButton>
@@ -657,11 +665,12 @@ export default function Workspace({
             <SelectableLink className="wb-control wb-control-outline" selected={false} href="/review?mode=random" onClick={() => { stopPronunciation(); prepareReviewPronunciation(); }}>Random review</SelectableLink>
           </>}
           <SelectableLink className={learning.enabled?"library-inline-link":"wb-control wb-control-outline"} selected={page === "library"} href={learning.enabled?`/library?review=${randomMode?'random':'due'}`:"/library"}
-            aria-disabled={busy || undefined} onClick={event => { if (busy||ratingInFlight.current) event.preventDefault(); else stopPronunciation(); }}>Library</SelectableLink>
+            aria-disabled={busy || pendingRating!==null || undefined} onClick={event => { if (busy||ratingInFlight.current) event.preventDefault(); else stopPronunciation(); }}>Library</SelectableLink>
         </nav>
       )}
       {offlineNotice&&<Feedback>{offlineNotice}</Feedback>}
       {message && (savedNotice ? <Toast message={message} onDismiss={dismissToast}/> : <Feedback>{message}</Feedback>)}
+      {confirmation.notice&&<Toast key={confirmation.notice.id} message={confirmation.notice.text} duration={2000} onDismiss={confirmation.dismiss}/>}
       {voiceUploads.filter(upload=>upload.owner===account).map(upload=><div className="wb-feedback" key={upload.draft.id}><p>“{upload.item.word}” is saved. {upload.error}</p><button type="button" disabled={busy} onClick={async()=>{setBusy(true);try{await uploadVoice(upload.item.id,upload.draft);setVoiceUploads(previous=>previous.filter(value=>value.draft.id!==upload.draft.id));setMessage('Voice note saved.');}catch(error){setVoiceUploads(previous=>previous.map(value=>value.draft.id===upload.draft.id?{...value,error:voiceError(error)}:value));}finally{setBusy(false)}}}>Retry voice note upload</button><button type="button" className="secondary" disabled={busy} onClick={async()=>{setBusy(true);try{try{await removeVoiceFiles((await voiceFiles([upload.item.id])).filter(file=>file.id===upload.draft.id));}catch(error){const code=(error as {code?:string}).code;if(!['PGRST202','PGRST205'].includes(code||''))throw error;}setVoiceUploads(previous=>previous.filter(value=>value.draft.id!==upload.draft.id));}catch(error){setVoiceUploads(previous=>previous.map(value=>value.draft.id===upload.draft.id?{...value,error:voiceError(error)}:value));}finally{setBusy(false)}}}>Keep Expression without this draft</button></div>)}
       {syncError && <Feedback>Could not refresh. Showing your last loaded items. <button type="button" className="text-button" onClick={() => void load(user, true)}>Retry sync</button></Feedback>}
       {contextMissing?<StatePanel title="Your languages couldn’t be loaded." description="Your Library is safe. Reconnect and try again before choosing a learning language." actionLabel="Try again" onAction={learning.refresh}/> : page === "add" ? (
@@ -826,7 +835,6 @@ export default function Workspace({
           )}
           {page === "review" && words.length > 0 && <div className="wb-review-utilities">
             {!randomMode&&due.length>0&&<p role="status">{due.length} {due.length===1?'word':'words'} due</p>}
-            {randomMode&&<p>Random review</p>}
             <SwitchControl label="Auto pronunciation" caption={<><Icon name="volume" size={20}/> Auto</>} checked={autoPronunciation}
               onChange={event => { if (event.target.checked) prepareReviewPronunciation(); setAutoChoice({key:pronunciationKey,enabled:event.target.checked});try{localStorage.setItem(pronunciationKey,event.target.checked?'on':'off');}catch{} }}/>
           </div>}
@@ -839,6 +847,7 @@ export default function Workspace({
                 </div> : null}
                 <Card
                   key={`${card.id}/${randomMode ? `${session?.id}/${randomPosition}` : "due"}`}
+                  ref={reviewViewport.card}
                   color={randomMode ? "coral" : collectionColor(card.id)}
                   className="panel review-card wb-learning-card"
                 >
@@ -859,7 +868,7 @@ export default function Workspace({
                       <div className="wb-review-reference-tools"><DictionaryButton onRelatedSave={saveRelated} savedWords={dictionarySavedWords} word={card.word} meaning={card.meaning} example={card.example} details={<ContextExample labelExample item={card} owner={account} language={collection?.target_language} lookup={false}/>} collection={collection||undefined} onSaveMeaning={value => saveDictionaryMeaning(card, value)} />
                       <QuickTranslationAction/></div>
                       {reviewError&&<p role="status">{reviewError}</p>}
-                      <div className="actions review-ratings" role="group" aria-label="How well did you recall it?">
+                      <div className="actions review-ratings" role="group" aria-label="How well did you recall it?" aria-busy={pendingRating!==null}>
                         <SelectableButton selected={pendingRating === "unsure"} className="secondary" disabled={busy||pendingRating!==null}
                           onClick={() => void grade(card, "unsure")}>Not sure</SelectableButton>
                         <SelectableButton selected={pendingRating === "sure"} variant="primary" disabled={busy||pendingRating!==null}
@@ -867,7 +876,7 @@ export default function Workspace({
                       </div>
                     </>
                   ) : (
-                    <Button ref={revealButton} className="review-reveal" onClick={() => setRevealed(card.id)}>
+                    <Button ref={revealButton} className="review-reveal" onClick={() => {reviewViewport.reveal();setRevealed(card.id);}}>
                       Reveal answer
                     </Button>
                   )}

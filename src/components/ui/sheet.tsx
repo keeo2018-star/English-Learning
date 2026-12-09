@@ -42,6 +42,7 @@ export function Sheet({ title, onClose, busy, children, id, wide, bodyRef, retur
     document.addEventListener('pointerdown', onPointer, true);
     document.addEventListener('keydown', onKey, true);
     dialog.showModal();
+    document.dispatchEvent(new Event('noted-sheet-change'));
     titleTarget.current?.focus({preventScroll:true});
     return () => {
       document.removeEventListener('pointerdown', onPointer, true);
@@ -57,6 +58,7 @@ export function Sheet({ title, onClose, busy, children, id, wide, bodyRef, retur
         previous.addEventListener('keydown', clear, { once: true, capture: true });
       }
       dialog.close();
+      document.dispatchEvent(new Event('noted-sheet-change'));
       unlock();
       if (previous instanceof HTMLElement && previous.matches('button,a[href],input,textarea,select,[role=button]') && previous.isConnected) {
         previous.focus({ preventScroll: true });

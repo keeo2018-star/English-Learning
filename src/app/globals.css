@@ -1297,6 +1297,13 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 .wb-saved-note > strong { display:block; font-size:.8rem; font-weight:500; }
 .review-card :is([data-context-example],.wb-saved-note) { text-align:start; width:100%; }
 .review-card [data-context-example] { margin-block:12px; }
+.wb-page-content:has(.review-card) { padding-block-end:calc(var(--wb-space-5) + var(--wb-review-scroll-room,0px)); }
+.review-card.wb-card { margin-block-start:calc(16px + var(--wb-review-leading-space,0px)); }
+.review-card .review-ratings { scroll-margin-block:16px; }
+@media (prefers-reduced-motion:no-preference) {
+  .review-card > .wb-meaning-reveal,.review-card > [data-context-example],.review-card > figure:has([data-context-example]) { animation:wb-review-answer 160ms ease-out both; }
+  @keyframes wb-review-answer { from { opacity:0; } to { opacity:1; } }
+}
 .review-card:is(.wb-color-acid,.wb-color-green) .wb-word-highlight { background:var(--wb-white); }
 
 /* Shared native button geometry. Compact surfaces sit inside their own hit area. */

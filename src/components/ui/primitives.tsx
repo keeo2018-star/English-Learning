@@ -1,6 +1,6 @@
 import {Icon} from "./icon";
 import Link from "next/link";
-import type { ReactNode, CSSProperties } from "react";
+import type { ReactNode, CSSProperties, Ref } from "react";
 export type CardColor =
   "acid" | "green" | "coral" | "pink" | "lavender" | "blue" | "paper";
 // Collection identity determines its color; the palette is independent of features.
@@ -24,14 +24,16 @@ export function Card({
   color = "paper",
   className = "",
   style,
+  ref,
 }: {
   children: ReactNode;
   color?: CardColor;
   className?: string;
   style?: CSSProperties;
+  ref?:Ref<HTMLElement>;
 }) {
   return (
-    <article className={`wb-card wb-color-${color} ${className}`} style={style}>
+    <article ref={ref} className={`wb-card wb-color-${color} ${className}`} style={style}>
       {children}
     </article>
   );

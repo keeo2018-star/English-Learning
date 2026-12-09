@@ -1,15 +1,20 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Icon } from './icon';
 import { createPortal } from 'react-dom';
 
-export function Toast({ message, onDismiss }: { message: string; onDismiss: () => void }) {
-  const anchor = typeof document === 'undefined' ? null : document.querySelector('dialog[open] .wb-sheet-toast-anchor') ?? document.getElementById('wb-toast-anchor');
+function toastAnchor(){
+  const visibleAnchor=(selector:string)=>Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(node=>node.getClientRects().length>0).at(-1);
+  return typeof document === 'undefined' ? null : visibleAnchor('dialog[open] .wb-sheet-toast-anchor') ?? visibleAnchor('[id="wb-toast-anchor"]')??null;
+}
+export function Toast({ message, onDismiss, duration=2800 }: { message: string; onDismiss: () => void; duration?:number }) {
+  const [anchor,setAnchor]=useState(toastAnchor);
+  useLayoutEffect(()=>{const update=()=>setAnchor(toastAnchor());document.addEventListener('noted-sheet-change',update);return()=>document.removeEventListener('noted-sheet-change',update);},[]);
   useEffect(() => {
-    const timer = setTimeout(onDismiss, 2800);
+    const timer = setTimeout(onDismiss, duration);
     return () => clearTimeout(timer);
-  }, [message, onDismiss]);
+  }, [message, onDismiss,duration]);
   return anchor ? createPortal(<div className="wb-toast">
     <Icon name="check" size={16}/>
     {message}
