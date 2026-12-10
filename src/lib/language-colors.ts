@@ -2,12 +2,13 @@ const languages = {
   en: { color: '#C6B4F7', code: 'EN' },
   fr: { color: '#B5D4F4', code: 'FR' },
   es: { color: '#F6C2A5', code: 'ES' },
+  'ja-jp': { color: '#C6B4F7', code: 'JA' },
   'zh-cn': { color: '#F0DF9D', code: 'ZH' },
 } as const;
 
 const aliases: Record<string, keyof typeof languages> = {
   english: 'en', french: 'fr', spanish: 'es', chinese: 'zh-cn', 'simplified chinese': 'zh-cn',
-  zh: 'zh-cn', 'zh-hans': 'zh-cn',
+  ja:'ja-jp',japanese:'ja-jp',zh: 'zh-cn', 'zh-hans': 'zh-cn',
 };
 
 export function languageIdentity(value: string) {

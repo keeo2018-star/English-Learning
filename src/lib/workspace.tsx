@@ -544,6 +544,8 @@ export default function Workspace({
   const sessionTotal = visibleSession?.queue.filter(entry => visibleSession.completed.includes(entry.eventId) || words.some(word => word.id === entry.id)).length ?? 0;
   const reviewedCount = visibleSession?.completed.length ?? 0;
   const card = randomMode ? words.find(word => word.id === reviewCard?.id) : due.find(word=>word.id===revealed)||due[0];
+  const [japaneseReading,setJapaneseReading]=useState<{collection:string;show:boolean}|null>(null);
+  const showJapaneseReading=japaneseReading?.collection===collection?.id?japaneseReading?.show:collection?.preferences.furigana!==false;
   const reviewMotion=useReviewReveal(`${page}/${collection?.id}/${card?.id}/${randomMode?randomPosition:'due'}`,!!card&&revealed===card.id);
   useEffect(()=>{
     if(deleting||!deleteFocusPending.current)return;
@@ -748,7 +750,7 @@ export default function Workspace({
               {displayedWords.map(w => {
                 const entry=entryCollection(w);
                 return <div className="word-row" key={w.id}>
-                  <DictionaryButton browse blockClose={editing===w.id} word={w.word} meaning={w.meaning} example={w.example} collection={entry}
+                  <DictionaryButton browse reading={w.learning_details?.reading} blockClose={editing===w.id} word={w.word} meaning={w.meaning} example={w.example} collection={entry}
                     metadata={allLanguages&&entry?learningLanguages[entry.target_language].label:w.learning_details?.partOfSpeech}
                     onSaveMeaning={value=>saveDictionaryMeaning(w,value)} onRelatedSave={input=>saveRelated(input,entry)}
                     savedWords={collectionItems(allWords,entry||null,true).map(item=>item.word)}
@@ -853,9 +855,9 @@ export default function Workspace({
                 >
                   {randomMode&&<div className="review-card-tools"><IconButton icon="trash" label="Delete entry" variant="soft" disabled={busy} onClick={()=>void requestDelete(card)}/></div>}
                   <div ref={reviewMotion.study} data-revealed={revealed===card.id||undefined} className="wb-review-study" tabIndex={0} role="region" aria-label="Vocabulary and answer"><div className="wb-review-study-content">
-                  <div ref={reviewMotion.front} className="wb-review-front"><VocabularyTitle text={prompt} translate={revealed===card.id} language={direction==='reverse'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'}/>
-                  {(!randomMode || direction === "forward" || revealed === card.id) && (itemType(card)==='expression'?<ExpressionReviewAudio accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)} note={voiceMetadata.files.find(file=>file.item_id===card.id&&file.state==='active'&&file.stored&&!file.preserved_for_word)}/>:<ReviewPronunciation accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)}/>)}
-                  </div><div ref={reviewMotion.answer} className="wb-review-answer" hidden={revealed!==card.id}>
+                  <div ref={reviewMotion.front} className="wb-review-front"><VocabularyTitle text={prompt} collection={direction==='reverse'?undefined:collection||undefined} reading={card.learning_details?.reading} showFurigana={showJapaneseReading} translate={revealed===card.id} language={direction==='reverse'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'}/>
+                  <div className={collection?.target_language==='ja-JP'?'wb-japanese-review-tools':'wb-review-audio'}>{(!randomMode || direction === "forward" || revealed === card.id) && (itemType(card)==='expression'?<ExpressionReviewAudio accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)} note={voiceMetadata.files.find(file=>file.item_id===card.id&&file.state==='active'&&file.stored&&!file.preserved_for_word)}/>:<ReviewPronunciation accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)}/>)}
+                  {collection?.target_language==='ja-JP'&&direction!=='reverse'&&<Button variant="ghost" size="small" compactSurface aria-pressed={showJapaneseReading} onClick={()=>setJapaneseReading({collection:collection!.id,show:!showJapaneseReading})}>{showJapaneseReading?'Hide furigana':'Show furigana'}</Button>}</div></div><div ref={reviewMotion.answer} className="wb-review-answer" hidden={revealed!==card.id}>
                   {revealed === card.id && (
                     <>
                       <p data-quick-text lang={direction==='forward'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'} className="wb-meaning-reveal wb-learning-content">{direction === "forward" ? card.meaning || 'No meaning saved yet. Open Dictionary to add one.' : card.word}</p>

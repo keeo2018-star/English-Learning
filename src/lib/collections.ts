@@ -3,6 +3,7 @@ export const learningLanguages = {
   'zh-CN': { label: 'Simplified Chinese', locale: 'zh-CN' },
   fr: { label: 'French', locale: 'fr-FR' },
   es: { label: 'Spanish', locale: 'es-ES' },
+  'ja-JP': { label: 'Japanese', locale: 'ja-JP' },
 } as const;
 
 export type TargetLanguage = keyof typeof learningLanguages;
@@ -39,6 +40,7 @@ export function parseCollections(value: unknown, owner: string): LearningCollect
   return items.filter((c): c is LearningCollection =>
     !!c && typeof c.id === 'string' && c.user_id === owner &&
     Object.hasOwn(learningLanguages, c.target_language) &&
+    (c.target_language !== 'ja-JP' || (value as {japanese_ready?:boolean}).japanese_ready === true) &&
     ['en', 'zh-CN'].includes(c.explanation_language) &&
     Number.isInteger(c.display_order) && typeof c.created_at === 'string' &&
     Number.isFinite(Date.parse(c.created_at)) &&
@@ -65,10 +67,12 @@ export function collectionItems<T extends {collection_id?:string|null}>(items:T[
 }
 export function targetText(value:unknown,target:TargetLanguage,max=2000):value is string {
   if(typeof value!=='string'||value.length>max||/[<>\x00-\x08]/.test(value)||/^https?:/i.test(value))return false;
+  if(target==='ja-JP')return /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(value);
   return target==='zh-CN'?/\p{Script=Han}/u.test(value):/\p{Script=Latin}/u.test(value)&&!/\p{Script=Han}/u.test(value);
 }
 export function inputLanguage(text:string,target:TargetLanguage,source:TargetLanguage|'auto'='auto'):TargetLanguage {
   if(source!=='auto')return source;
+  if(/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text))return 'ja-JP';
   if(/\p{Script=Han}/u.test(text))return 'zh-CN';
   // Identify clear multiword patterns; isolated Latin cognates remain ambiguous.
   const markers={en:new Set(['the','of','this','that','would','wouldn’t',"wouldn't",'with','your','you','it','to','i','not']),fr:new Set(['je','ne','pas','cette','avec','vous','une','des','pour','les','de','le']),es:new Set(['esta','este','usted','hola','para','una','los','las','del','que','el'])};
@@ -82,6 +86,9 @@ export function inputLanguage(text:string,target:TargetLanguage,source:TargetLan
   const tokens=text.toLowerCase().match(/[\p{Script=Latin}’']+/gu)||[];
   const scores=Object.entries(markers).map(([language,words])=>({language:language as TargetLanguage,score:new Set(tokens.filter(token=>words.has(token))).size})).sort((a,b)=>b.score-a.score);
   if(scores[0].score>=2&&scores[0].score>scores[1].score)return scores[0].language;
-  // Preserve target-language manual capture when Latin scripts cannot be distinguished.
-  return target==='zh-CN'?'en':target;
+  // Preserve Latin capture; Kana is detected above, Han-only queries are resolved lexically.
+  return target==='zh-CN'||target==='ja-JP'?'en':target;
 }
+
+export const japaneseReady=(value:unknown)=>collectionLearningEnabled(value)&&(value as {japanese_ready?:boolean}).japanese_ready===true;
+export const jlptLevels=['N5','N4','N3','N2','N1'] as const;

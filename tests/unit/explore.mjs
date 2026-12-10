@@ -43,7 +43,7 @@ test('English, Chinese, French and Spanish output respects target and explanatio
  }
 });
 
-async function compile(path,mapping={}){let source=ts.transpileModule(await fs.readFile(new URL(path,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;for(const[from,to]of Object.entries(mapping))source=source.replaceAll("'"+from+"'",JSON.stringify(to)).replaceAll(JSON.stringify(from),JSON.stringify(to));return 'data:text/javascript;base64,'+Buffer.from(source).toString('base64');}
+async function compile(path,mapping={}){mapping={'./japanese-ai':new URL('../../src/lib/japanese-ai.ts',import.meta.url).href,...mapping};let source=ts.transpileModule(await fs.readFile(new URL(path,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;for(const[from,to]of Object.entries(mapping))source=source.replaceAll("'"+from+"'",JSON.stringify(to)).replaceAll(JSON.stringify(from),JSON.stringify(to));return 'data:text/javascript;base64,'+Buffer.from(source).toString('base64');}
 const url=path=>new URL(path,import.meta.url).href;
 const ai=await compile('../../src/lib/ai-provider.ts',{'./bilingual-contract':url('../../src/lib/bilingual-contract.ts')});
 const unavailable=await compile('../../src/lib/dictionary-enrichment-provider.ts',{'./ai-provider':ai,'./dictionary-enrichment':url('../../src/lib/dictionary-enrichment.ts')});

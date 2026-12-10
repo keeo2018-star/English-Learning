@@ -38,7 +38,7 @@ function relatedSurface(surface: string, expression: string, lemma: string, lang
   if (!sample) return false;
   return [expression, lemma].map(normalize).filter(Boolean).some(base => {
     if (sample === base) return true;
-    if (language === 'zh-CN') return false;
+    if (language === 'zh-CN' || language === 'ja-JP') return false;
     const words = sample.split(' '), roots = base.split(' ');
     if (words.length !== roots.length) return false;
     return words.every((word,index) => {

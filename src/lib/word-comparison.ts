@@ -1,3 +1,4 @@
+import {targetText,type TargetLanguage} from './collections';
 import {containsItem} from './example-quality';
 import {conflictingSense} from './learning-quality';
 import type {DictionaryEnrichment,EnrichmentInput} from './dictionary-enrichment';
@@ -12,7 +13,7 @@ export function comparisonTerms(terms:unknown,word:string,target:string):string[
  const seen=new Set<string>();
  const result=terms.map(raw=>{
   const term=plain(raw,120),key=comparisonKey(term);
-  if(!term||seen.has(key)||(target==='zh-CN'?!/\p{Script=Han}/u.test(term):!/[\p{Script=Latin}]/u.test(term)||/\p{Script=Han}/u.test(term)))throw Error('Choose distinct terms in the learning language.');
+  if(!term||seen.has(key)||!targetText(term,target as TargetLanguage,120))throw Error('Choose distinct terms in the learning language.');
   seen.add(key);return term;
  });
  if(!seen.has(comparisonKey(word)))throw Error('Include the current entry in the comparison.');
@@ -29,7 +30,7 @@ export function parseComparison(raw:unknown,input:ComparisonInput):WordCompariso
   seen.add(key);
   const tone=explanation(item.tone_or_register??item.tone,100),when_to_use=explanation(item.when_to_use,260),example=plain(item.contrast_example??item.example,300);
   // Example is optional, but never display a sentence for a different term.
-  const validExample=example&&(input.target==='zh-CN'?/\p{Script=Han}/u:/\p{Script=Latin}/u).test(example)&&(input.target==='zh-CN'?comparisonKey(example).includes(key):containsItem(example,term));
+  const validExample=example&&targetText(example,input.target as TargetLanguage,300)&&(['zh-CN','ja-JP'].includes(input.target)?comparisonKey(example).includes(key):containsItem(example,term));
   return {term,meaning,short_meaning:meaning,...(tone?{tone,tone_or_register:tone}:{}),...(when_to_use?{when_to_use}:{}),...(validExample?{example,contrast_example:example}:{})};
  });
  const primary=terms.find(term=>comparisonKey(term.term)===comparisonKey(input.word));

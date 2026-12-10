@@ -3,18 +3,21 @@ export type ExploreReference='western-zodiac-12'|'calendar-months-12'|'week-days
 type Names=Record<ExploreInput['target'],string[]>;
 // Curated finite membership, independent of model counts or generated traits.
 const signs:Names={
+ 'ja-JP':['おひつじ座','おうし座','ふたご座','かに座','しし座','おとめ座','てんびん座','さそり座','いて座','やぎ座','みずがめ座','うお座'],
  en:['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'],
  fr:['Bélier','Taureau','Gémeaux','Cancer','Lion','Vierge','Balance','Scorpion','Sagittaire','Capricorne','Verseau','Poissons'],
  es:['Aries','Tauro','Géminis','Cáncer','Leo','Virgo','Libra','Escorpio','Sagitario','Capricornio','Acuario','Piscis'],
  'zh-CN':['白羊座','金牛座','双子座','巨蟹座','狮子座','处女座','天秤座','天蝎座','射手座','摩羯座','水瓶座','双鱼座'],
 };
 const months:Names={
+ 'ja-JP':['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'],
  en:['January','February','March','April','May','June','July','August','September','October','November','December'],
  fr:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],
  es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
  'zh-CN':['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'],
 };
 const days:Names={
+ 'ja-JP':['月曜日','火曜日','水曜日','木曜日','金曜日','土曜日','日曜日'],
  en:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
  fr:['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],
  es:['lunes','martes','miércoles','jueves','viernes','sábado','domingo'],

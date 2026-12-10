@@ -18,5 +18,5 @@ export type LearningItem = {
 export const DEMO_STORAGE_KEY = "wordbook-demo-v1";
 
 export function itemType(item: Pick<LearningItem, "word" | "item_type">): "word" | "expression" {
-  return item.item_type ?? (/\s/u.test(item.word.trim()) ? "expression" : "word");
+  return item.item_type ?? (/\s/u.test(item.word.trim()) || /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(item.word) && /[。！？!?]/u.test(item.word) ? "expression" : "word");
 }

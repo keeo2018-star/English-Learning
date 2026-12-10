@@ -5,8 +5,10 @@ import notices from '@/data/discover/notices.json';
 export default function Sources() {
  return <AppShell active="Discover"><article style={{ maxWidth: 760, margin: '0 auto', lineHeight: 1.8 }}>
   <h1>Discover: sources & approach</h1>
-  <p>Discover starts with a curated collection of {bank.length} word senses. It uses word-level difficulty references, reliable lexical records and real usage examples. It does not generate definitions or examples with AI.</p>
-  <h2>Vocabulary sources</h2>
+  <p>English Discover starts with a curated collection of {bank.length} word senses. It uses word-level difficulty references, reliable lexical records and real usage examples. It does not generate definitions or examples with AI.</p>
+  <h2>Japanese starter collection</h2>
+  <p>Japanese Discover uses 30 editorially selected entries, six per JLPT N5–N1 difficulty band, with authored examples and Chinese/English meanings. These are approximate learning recommendations, not an official JLPT vocabulary list or a proficiency test. The current set ends without silently repeating items. Japanese progress is kept separately in the active Collection. Exact dictionary readings elsewhere use Jisho / JMdict; ambiguous readings are omitted. <a href="https://www.edrdg.org/edrdg/licence.html">EDRDG licence and attribution</a>.</p>
+  <h2>English vocabulary sources</h2>
   <p><a href="https://github.com/openlanguageprofiles/olp-en-cefrj">CEFR-J Wordlist 1.5</a>, compiled by Yukio Tono, Tono Laboratory, Tokyo University of Foreign Studies, supplies A1–B2 word/POS profiles. Research and commercial use is allowed without charge with proper citation. Copyright remains with Tono Laboratory.</p>
   <p>Octanove Labs’ Vocabulary Profile C1/C2 1.0 supplies the advanced word profiles under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. A word profile does not certify the exact difficulty of every meaning of that word.</p>
   <p><a href="https://wordnet.princeton.edu/">Princeton WordNet 3.0</a> supplies word senses, definitions, parts of speech, usage examples and tagged sense counts. Tagged counts are a usefulness signal, not a general-English frequency ranking.</p>

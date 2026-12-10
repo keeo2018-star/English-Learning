@@ -1411,3 +1411,10 @@ html[data-wb-modal-keyboard] .wb-sheet-footer { padding-block-end:10px; }
 .wb-collapse-inner { overflow:hidden; min-height:0; min-width:0; }
 
 @media(prefers-reduced-motion:reduce) { .wb-button[data-button-variant]:active:not(:disabled) { transform:none; } }
+
+/* Japanese ruby stays inline and readable without changing the editorial font. */
+.wb-japanese-term { overflow-wrap:anywhere;line-break:strict;word-break:normal; }
+.wb-japanese-term ruby { ruby-align:center; }
+.wb-japanese-term rt { font-size:max(11px,.36em);font-weight:400;letter-spacing:normal;line-height:1.4; }
+.wb-japanese-reading { display:block;font-size:max(12px,.32em);font-weight:400;line-height:1.5;margin-block-start:4px;overflow-wrap:anywhere; }
+.wb-vocabulary-title:has(ruby) { line-height:1.55; }

@@ -30,3 +30,7 @@
 
 .review-save-error { margin:0 0 10px;font-size:.875rem;line-height:1.4;text-align:start;color:inherit; }
 .wb-review-stage:has(>.review-card-tools) .wb-review-study { padding-block-start:calc(var(--wb-touch) + var(--wb-space-3)); }
+
+.wb-review-audio { display:contents; }
+.wb-japanese-review-tools { display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%; }
+.wb-japanese-review-tools > span { min-width:0;max-width:100%; }

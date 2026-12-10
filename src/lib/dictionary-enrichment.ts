@@ -1,3 +1,4 @@
+import {targetText,type TargetLanguage} from './collections';
 import {senseEvidence,meaningParts,conflictingSense} from './learning-quality';
 export type EnrichmentInput = {
   meaning?: string;
@@ -47,7 +48,7 @@ export function parseEnrichment(raw:unknown,input:EnrichmentInput):DictionaryEnr
     if(comparison)seen.add(normalized(input.word));
     return (Array.isArray(raw)?raw.slice(0,12):[]).flatMap(value=>{
       const item=record(value),expression=plain(item.expression,130),explanation=explains(item.explanation);
-      const validScript=input.target==='zh-CN'?/\p{Script=Han}/u.test(expression):/\p{Script=Latin}/u.test(expression)&&!/\p{Script=Han}/u.test(expression);
+      const validScript=targetText(expression,input.target as TargetLanguage,130);
       const key=normalized(expression);
       if(!validScript||!explanation||seen.has(key))return [];
       seen.add(key);
@@ -75,7 +76,7 @@ export function parseEnrichment(raw:unknown,input:EnrichmentInput):DictionaryEnr
   const chosen=senses.findIndex(sense=>senseEvidence(input.meaning||'',sense.meaning));
   if(chosen>0)senses.unshift(senses.splice(chosen,1)[0]);
   const example=plain(data.usageExample,280);
-  const usageExample=(input.target==='zh-CN'?/\p{Script=Han}/u:/\p{Script=Latin}/u).test(example)?example:'';
+  const usageExample=targetText(example,input.target as TargetLanguage,280)?example:'';
   const usageExampleTranslation=usageExample&&input.target!==input.explanation?explains(data.usageExampleTranslation):'';
   // The provider attaches these fields to its original first sense. If we
   // move a different sense into that position, keep the verified meanings.

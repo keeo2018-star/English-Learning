@@ -18,6 +18,7 @@ export function selectionContext(text:string,query:string){
  return clean.slice(start,start+500);
 }
 export function selectionLanguage(lang:string|undefined,fallback:TargetLanguage):TargetLanguage{
+ if(lang?.startsWith('ja'))return 'ja-JP';
  if(lang?.startsWith('zh'))return 'zh-CN';
  return lang?.startsWith('fr')?'fr':lang?.startsWith('es')?'es':lang?.startsWith('en')?'en':fallback;
 }

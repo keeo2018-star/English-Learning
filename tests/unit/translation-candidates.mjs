@@ -4,6 +4,7 @@ import test from 'node:test';
 import ts from 'typescript';
 
 async function compile(path, imports = {}) {
+  imports={'./japanese-ai':new URL('../../src/lib/japanese-ai.ts',import.meta.url).href,...imports};
   const file = await readFile(new URL(path, import.meta.url), 'utf8');
   let output = ts.transpileModule(file, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
   for (const [name, href] of Object.entries(imports)) {

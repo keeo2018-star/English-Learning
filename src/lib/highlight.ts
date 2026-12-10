@@ -21,8 +21,8 @@ export function highlightParts(text: string, target: string, options: { exact?: 
   const escaped = [...forms].sort((a,b)=>b.length-a.length).map(value=>value.split(/\s+/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')).join('|');
   const pattern = new RegExp(options.exact?escaped:escaped.replace(/[’'‘ʼ]/g,"[’'‘ʼ]"), options.exact ? 'gu' : 'giu');
   const wordCharacter = /[\p{L}\p{M}\p{N}_]/u;
-  const segments = options.language === 'zh-CN' && typeof Intl.Segmenter === 'function'
-    ? [...new Intl.Segmenter('zh', { granularity: 'word' }).segment(text)] : null;
+  const segments = ['zh-CN','ja-JP'].includes(options.language||'') && typeof Intl.Segmenter === 'function'
+    ? [...new Intl.Segmenter(options.language==='ja-JP'?'ja':'zh', { granularity: 'word' }).segment(text)] : null;
   const boundaries = segments && new Set([...segments.map(segment => segment.index), text.length]);
   const parts: HighlightPart[] = [];
   let cursor = 0;

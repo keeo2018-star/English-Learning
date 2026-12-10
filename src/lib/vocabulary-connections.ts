@@ -21,7 +21,7 @@ export function parseConnections(raw:unknown,input:ConnectionInput):VocabularyCo
   // These are model-grounded relationships, not exact-string synonym matching.
   // Reject known sense/domain conflicts; do not require a shared Chinese substring.
   if(conflictingSense(input.selectedSense||input.meaning||'',short_meaning+' '+reason))continue;
-  const example=plain(row.example,300),validExample=example&&(input.target==='zh-CN'?example.includes(term):!/\p{Script=Han}/u.test(example)&&containsItem(example,term));
+  const example=plain(row.example,300),validExample=example&&(['zh-CN','ja-JP'].includes(input.target)?example.includes(term):!/\p{Script=Han}/u.test(example)&&containsItem(example,term));
   candidates.push({term,short_meaning,reason,relation:row.relation,comparable:row.comparable===true,item_type:row.item_type==='expression'?'expression':row.item_type==='word'?'word':/\s/u.test(term)?'expression':'word',...(validExample?{example}:{})});seen.add(key);
   if(candidates.length===6)break;
  }

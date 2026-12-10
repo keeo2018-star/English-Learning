@@ -87,7 +87,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   const match=word.trim()?index.get(captureKey(word)):undefined,existing=match?.id===attemptId?undefined:match,duplicate=!!existing||remoteDuplicate;
   const learningDetails = selectedCandidate || translationContext.trim() || query.trim() !== word.trim() && word.trim()
     ? {
-      originalInput: query, sourceLanguage: inputLanguage(query,target,source), explanationLanguage: explanation,
+      reading:selectedCandidate?.english===word?selectedCandidate?.reading:undefined, originalInput: query, sourceLanguage: inputLanguage(query,target,source), explanationLanguage: explanation,
       source: selectedCandidate?.source, reference: selectedCandidate?.reference, expressionType: selectedCandidate?.expressionType,
       lemma: selectedCandidate?.lemma, partOfSpeech: meaning===selectedCandidate?.meaning?selectedCandidate?.partOfSpeech:undefined, usage: selectedCandidate?.usage,
       register: selectedCandidate?.register, region: selectedCandidate?.region,
@@ -96,7 +96,8 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       highlight: suggestedExample ? selectedCandidate?.highlight : undefined, translationContext,
     } : undefined;
   const overItem=textLength(word.trim())>ITEM_TEXT_LIMIT,overContext=textLength(context)>CONTEXT_TEXT_LIMIT;
-  const expression=itemType({word,item_type:type==='auto'?null:type as 'word'|'expression'})==='expression';
+  const effectiveType=type==='auto'&&target==='ja-JP'&&selectedCandidate?.expressionType?(selectedCandidate.expressionType==='word'?'word':'expression'):type;
+  const expression=itemType({word,item_type:effectiveType==='auto'?null:effectiveType as 'word'|'expression'})==='expression';
   const extraction=extractExpression(query,selected.start,selected.end);
   const draftCallback=useRef(onDraftChange);useEffect(()=>{draftCallback.current=onDraftChange;},[onDraftChange]);
   useEffect(()=>{if(!composing)draftCallback.current?.({query,word,meaning,type,context,translationContext,candidateEdits,candidates,selectedId,ambiguous,manual:manual.current,voice,example:suggestedExample,exampleSource,source,request:request.current});},[query,word,meaning,type,context,translationContext,candidateEdits,candidates,selectedId,ambiguous,voice,suggestedExample,exampleSource,source,composing,attemptId]);
@@ -298,7 +299,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
   useEffect(()=>{
     if(selectedCandidate||legacy||chinese||composing||!word.trim()||manual.current||!validTitle(word)||textLength(word)>ITEM_TEXT_LIMIT)return;
     const abort=new AbortController(),ticket=queryVersion.current,edits=manualRevision.current;
-    const timer=setTimeout(()=>{void fetch('/api/collection-lookup',{method:'POST',headers:{'Content-Type':'application/json'},signal:abort.signal,body:JSON.stringify({query:word,target,explanation,source:target})}).then(response=>response.ok?response.json():null).then(data=>{if(!abort.signal.aborted&&ticket===queryVersion.current&&edits===manualRevision.current&&!manual.current&&data?.items?.[0]?.meaning)setMeaning(data.items[0].meaning);}).catch(()=>{});},800);
+    const timer=setTimeout(()=>{void fetch('/api/collection-lookup',{method:'POST',headers:{'Content-Type':'application/json'},signal:abort.signal,body:JSON.stringify({query:word,target,explanation,source:target})}).then(response=>response.ok?response.json():null).then(data=>{if(!abort.signal.aborted&&ticket===queryVersion.current&&edits===manualRevision.current&&!manual.current&&data?.items?.[0]?.meaning){if(target==='ja-JP'){const item=data.items[0];setCandidates(data.items);setSelectedId(candidateKey(item));setMeaning(item.meaning);setSuggestedExample(item.example||'');setExampleSource(item.source);}else setMeaning(data.items[0].meaning);};}).catch(()=>{});},800);
     return()=>{clearTimeout(timer);abort.abort();};
   },[word,target,explanation,legacy,chinese,composing,validTitle,selectedCandidate]);
   async function suggestMeaning(){
@@ -372,7 +373,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
         disabled={busy||resolving||!query.trim()} onClick={()=>void resolveQuery()}/>
 
 
-      {open&&<div ref={suggestionList} onMouseDown={event=>event.preventDefault()} onPointerDown={event=>{if(event.target===event.currentTarget){event.preventDefault();event.stopPropagation();}}} onClick={event=>{event.preventDefault();event.stopPropagation();}} className={styles.list} data-above={placement.above||undefined} style={{maxHeight:placement.height}} role="listbox" onBlur={event=>{if(!selectingOption.current&&!event.currentTarget.contains(event.relatedTarget)&&event.relatedTarget!==input.current)setOpen(false)}} id={`${id}-list`} aria-label="English suggestions">{items.map((item,index)=><button key={item.word} id={`${id}-${index}`} role="option" aria-selected={active===index} tabIndex={-1} type="button" className={styles.option}
+      {open&&<div ref={suggestionList} onMouseDown={event=>event.preventDefault()} onPointerDown={event=>{if(event.target===event.currentTarget){event.preventDefault();event.stopPropagation();}}} onClick={event=>{event.preventDefault();event.stopPropagation();}} className={styles.list} data-above={placement.above||undefined} style={{maxHeight:placement.height}} role="listbox" onBlur={event=>{if(!selectingOption.current&&!event.currentTarget.contains(event.relatedTarget)&&event.relatedTarget!==input.current)setOpen(false)}} id={`${id}-list`} aria-label={target==='en'?'English suggestions':'Vocabulary suggestions'}>{items.map((item,index)=><button key={item.word} id={`${id}-${index}`} role="option" aria-selected={active===index} tabIndex={-1} type="button" className={styles.option}
         onMouseDown={event=>event.preventDefault()} onPointerDown={event=>beginOption(event,item)} onPointerUp={finishOption} onPointerCancel={cancelOption}
         onLostPointerCapture={()=>{if(!optionGesture.current?.released)cancelOption();}}
         onPointerMove={event=>{const start=optionGesture.current;if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>=12)start.valid=false}}
@@ -436,7 +437,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
     {(word||context||voice||editingExpression)&&<section className={`panel ${styles.preview}`} aria-label="Vocabulary card preview" data-empty={!query.trim()&&!meaning&&!context&&!voice||undefined}>
     <input type="hidden" name="word" value={word}/>
     {(word||editingExpression)&&<div className={styles.titleRow} data-wide={/\s/u.test(word.trim())||/\S{28,}/u.test(word)||undefined}>
-      {word&&!overItem&&<VocabularyTitle text={word} fit/>}
+      {word&&!overItem&&<VocabularyTitle text={word} fit collection={collection} reading={selectedCandidate?.reading}/>}
       {word&&!overItem&&!editingExpression&&!(target==='en'&&pronunciationSense(word))&&
         <PronunciationControl text={word} language={target} accent={collection?.preferences.accent==='US'?'US':'UK'} compact showErrors/>}
       <IconButton icon="pencil" label="Edit vocabulary" className={styles.editExpression} aria-expanded={editingExpression}
@@ -467,7 +468,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
       {exampleSource==='ai'&&<small>AI-generated example</small>}</blockquote>}
     <div className={styles.previewSettings}>
       {word.trim()&&!overItem&&<DictionaryButton word={word} meaning={meaning} collection={collection} example={suggestedExample}/>}
-      <input type="hidden" name="item_type" value={type}/>
+      <input type="hidden" name="item_type" value={effectiveType}/>
       <LanguagePicker plain compact align="start" label="Content type" value={type} disabled={busy||voiceBusy}
         displayValue={type==='auto'?(expression?'Expression · Auto':'Word · Auto'):undefined}
         options={[{id:'auto',label:'Automatic'},{id:'word',label:'Word'},{id:'expression',label:'Expression'}]}
@@ -500,7 +501,7 @@ function SmartAddForm({ busy, onManualSubmit,library=[],collection,initialDraft,
 
 </Disclosure>}
     <input type="hidden" name="learning_details" value={JSON.stringify(learningDetails)??''}/>
-    {itemType({word,item_type:type==='auto'?null:type as 'word'|'expression'})==='expression'&&<details className={voiceStyles.draft} open={voiceOpen} onToggle={event=>setVoiceOpen(event.currentTarget.open)}><summary><Microphone/>Add a voice note</summary>{voiceOpen&&<VoiceDraftBox draft={voice} onDraft={value=>{setVoice(value);if(value)setType('expression');}} onBusy={setVoiceBusy} disabled={busy}/>}</details>}
+    {expression&&<details className={voiceStyles.draft} open={voiceOpen} onToggle={event=>setVoiceOpen(event.currentTarget.open)}><summary><Microphone/>Add a voice note</summary>{voiceOpen&&<VoiceDraftBox draft={voice} onDraft={value=>{setVoice(value);if(value)setType('expression');}} onBusy={setVoiceBusy} disabled={busy}/>}</details>}
     {pendingType!==null&&<VoiceConfirm title="Discard this draft recording?" description="Voice Notes are available only for Expressions. Keep Expression to retain this recording." confirmLabel="Discard and change type" busy={false} onCancel={()=>setPendingType(null)} onConfirm={()=>{setVoice(null);setType(pendingType);setPendingType(null);setVoiceOpen(false);}}/>}
     {replaceContext&&<VoiceConfirm title="Replace My Context?" description="Your existing context will be replaced by the complete text currently in the main input. The text stays unchanged until you confirm." confirmLabel="Use original text as context" busy={busy} onCancel={()=>setReplaceContext(null)} onConfirm={()=>acceptExtraction(replaceContext)}/>}
     {saveError&&!duplicate&&<p role="alert" className={styles.saveError}>Couldn’t save — {saveError}</p>}

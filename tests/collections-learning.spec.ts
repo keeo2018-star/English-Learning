@@ -185,7 +185,7 @@ test('AI candidates update all learning content without replacing notes or issui
  await page.getByRole('button',{name:'Translate with AI',exact:true}).click();
  await expect(page.getByRole('heading',{name:'lotus',exact:true})).toBeVisible();
  await expect(page.locator('.wb-word-highlight')).toHaveText('lotuses');
- await expect(page.locator('.wb-word-highlight')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+ await expect(page.locator('.wb-word-highlight')).toHaveCSS('background-color','rgb(193, 255, 50)');
  await page.screenshot({path:'/tmp/noted-round03-after/add-candidates.png'});
  await page.locator('summary').filter({hasText:'Personal notes'}).click();
  await page.getByRole('textbox',{name:'My Context'}).fill('Private note');

@@ -1,9 +1,11 @@
+import {japaneseEntry} from '@/lib/japanese-dictionary';
 const languageCodes = { fr: 'fr', es: 'es', 'zh-CN': 'zh' } as const;
 
 export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const word = (params.get('word') ?? '').normalize('NFC').trim();
     const language = params.get('language') ?? '';
+    if(language==='ja-JP'){try{const entry=await japaneseEntry(word);return Response.json({sections:entry?[{partOfSpeech:'',definitions:entry.definitions.map(d=>d.partOfSpeech+': '+d.definition)}]:[],source:'https://jisho.org/search/'+encodeURIComponent(word),credit:'Jisho / JMdict (EDRDG)'});}catch{return Response.json({message:'Japanese reference is unavailable.'},{status:503});}}
     if (!Object.hasOwn(languageCodes, language) || word.length > 100 ||
         !/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} '\u2019-]*$/u.test(word)) {
         return Response.json({ sections: [] });

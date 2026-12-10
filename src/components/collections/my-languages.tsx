@@ -12,13 +12,13 @@ import { Toast } from '@/components/ui/toast';
 import { supabase } from '@/lib/supabase';
 import { Icon, IconButton } from '@/components/ui/icon';
 import type { useCollections } from '@/lib/use-collections';
-import { learningLanguages, type LearningCollection, type TargetLanguage } from '@/lib/collections';
+import { jlptLevels, learningLanguages, type LearningCollection, type TargetLanguage } from '@/lib/collections';
 
 const general = ['unspecified', 'beginner', 'intermediate', 'advanced'];
 const cefr = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 function levelOptions(language: TargetLanguage) {
-  return [...general, ...(language === 'zh-CN' ? [] : cefr)].map(level =>
+  return (language==='ja-JP'?['unspecified',...jlptLevels]:[...general, ...(language === 'zh-CN' ? [] : cefr)]).map(level =>
     <option value={level} key={level}>{levelLabel(level)}</option>);
 }
 
@@ -48,7 +48,7 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
     if (!supabase || busy) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await supabase.from('learning_collections').update(changes)
+      const result = item.target_language==='ja-JP'&&changes.preferences ? await supabase.rpc('noted_japanese_preferences',{p_collection:item.id,p_preferences:changes.preferences}) : await supabase.from('learning_collections').update(changes)
         .eq('id', item.id).eq('user_id', owner).select('id').single();
       if (result.error) throw result.error;
       state.refresh();
@@ -63,6 +63,7 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || busy) return;
+    if(target==='ja-JP'&&!state.japaneseReady){setError('Japanese needs verified database setup before it can be added.');return;}
     const fields = new FormData(event.currentTarget);
     setBusy(true); setError(''); setNotice('');
     try {
@@ -210,12 +211,12 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
       <form className="language-sheet-fields wb-language-settings" onSubmit={create}>
         <label>Language to learn<Select aria-label="Language to learn" value={target} disabled={busy}
           onChange={event => setTarget(event.target.value as TargetLanguage)}>
-          {Object.entries(learningLanguages).map(([code, lang]) => <option key={code} value={code}>{lang.label}</option>)}
+          {Object.entries(learningLanguages).map(([code, lang]) => <option key={code} value={code} disabled={code==='ja-JP'&&!state.japaneseReady}>{lang.label}{code==='ja-JP'&&!state.japaneseReady?' · setup required':''}</option>)}
         </Select></label>
         <label>Explanation language<Select aria-label="Explanation language" name="explanation" defaultValue="zh-CN" disabled={busy}>
           <option value="zh-CN">Chinese</option><option value="en">English</option>
         </Select></label>
-        <label>Approximate level<Select aria-label="Approximate level" key={target} name="level" defaultValue="beginner" disabled={busy}>{levelOptions(target)}</Select></label>
+        <label>Approximate level<Select aria-label="Approximate level" key={target} name="level" defaultValue={target==='ja-JP'?'N5':'beginner'} disabled={busy}>{levelOptions(target)}</Select></label>
         {error && <p role="alert">{error}</p>}
         <Button type="submit" disabled={busy}>{busy ? 'Adding…' : `Add ${learningLanguages[target].label}`}</Button>
         <Button variant="secondary" disabled={busy} onClick={close}>Cancel</Button>
@@ -243,6 +244,7 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
         </div>
         <SwitchControl label="Auto pronunciation" disabled={busy} checked={row.preferences.auto_pronunciation !== false}
           onChange={event => void change(row, { preferences: { ...row.preferences, auto_pronunciation: event.target.checked } })}/>
+        {row.target_language==='ja-JP'&&<><SwitchControl label="Show furigana" disabled={busy} checked={row.preferences.furigana!==false} onChange={event=>void change(row,{preferences:{...row.preferences,furigana:event.target.checked}})}/><SwitchControl label="Show romaji" disabled={busy} checked={row.preferences.romaji===true} onChange={event=>void change(row,{preferences:{...row.preferences,romaji:event.target.checked}})}/></>}
         {row.target_language === 'en' && <label>Pronunciation<Select disabled={busy} value={row.preferences.accent === 'US' ? 'US' : 'UK'}
           onChange={event => void change(row, { preferences: { ...row.preferences, accent: event.target.value } })}>
           <option value="UK">UK</option><option value="US">US</option>

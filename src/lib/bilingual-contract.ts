@@ -1,5 +1,5 @@
 export type Direction='auto'|'en'|'zh';
-export type SearchItem={reference?:'cc-cedict';english:string;meaning:string;usage:string;example:string;exampleTranslation:string;source:'dictionary'|'translation'|'ai'};
+export type SearchItem={reading?:import('./japanese').JapaneseReading;reference?:'cc-cedict';english:string;meaning:string;usage:string;example:string;exampleTranslation:string;source:'dictionary'|'translation'|'ai'};
 export type AiEntry={explanation:string;alternatives:SearchItem[];related:{english:string;meaning:string}[]};
 export function searchLanguage(query:string,direction:Direction='auto'):'en'|'zh'{return direction==='auto'?/[\p{Script=Han}]/u.test(query)?'zh':'en':direction;}
 export function searchText(value:unknown){if(typeof value!=='string')throw Error('Enter English or Chinese text.');const q=value.normalize('NFKC').trim().replace(/\s+/g,' ');if(!q||Array.from(q).length>500||/[\x00-\x08<>]/.test(q))throw Error('Search supports up to 500 characters of plain text.');return q;}

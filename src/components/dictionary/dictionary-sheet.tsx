@@ -1,4 +1,5 @@
 "use client";
+import {JapaneseReadingText} from '@/components/ui/japanese-reading';
 import {useConnections} from './use-connections';
 import {QuickTranslationProvider,QuickTranslationScope,QuickTranslationAction,useQuickTranslation,type QuickScope} from '@/components/quick-translation/quick-translation';
 import {VisibleReferenceExample} from '@/components/learning/reference-reading';
@@ -31,8 +32,8 @@ import {useLearningNotes} from './learning-notes';
 import {CompareWords} from './compare-words';
 import {AiMeaningPanel} from './ai-meaning-panel';
 import { VideoContextSection } from './video-context-section';
-export function DictionaryButton({ word, meaning, onSaveMeaning,onRelatedSave,savedWords,collection,example, browse, details, metadata, management, blockClose }: {
-    browse?:boolean; blockClose?:boolean; details?:ReactNode; management?:ReactNode; metadata?:string; example?:string;collection?:LearningCollection;onRelatedSave?:(input:RelatedInput)=>Promise<void>;savedWords?:string[];
+export function DictionaryButton({ word, meaning, onSaveMeaning,onRelatedSave,savedWords,collection,example, browse, details, metadata, management, blockClose,reading }: {
+    reading?:unknown;browse?:boolean; blockClose?:boolean; details?:ReactNode; management?:ReactNode; metadata?:string; example?:string;collection?:LearningCollection;onRelatedSave?:(input:RelatedInput)=>Promise<void>;savedWords?:string[];
     onSaveMeaning?: (meaning: string) => Promise<void>;
     word: string;
     meaning: string;
@@ -42,12 +43,12 @@ export function DictionaryButton({ word, meaning, onSaveMeaning,onRelatedSave,sa
     const trigger = useRef<HTMLButtonElement>(null);
     const modality = useInputModality(!browse);
     const openEntry=()=>setOpen(true);
-    return <>{browse ? <VocabularyRow expression={word} meaning={meaning} metadata={metadata} buttonRef={trigger} onClick={openEntry}/> :
+    return <>{browse ? <VocabularyRow title={<JapaneseReadingText text={word} collection={collection} reading={reading} lookupReading={false}/>} expression={word} meaning={meaning} metadata={metadata} buttonRef={trigger} onClick={openEntry}/> :
       <Button ref={trigger} variant="secondary" size="medium" className="wb-dictionary-action" data-input-modality={modality} aria-label={"Dictionary for " + word} aria-expanded={open} aria-controls={open?dialogId:undefined} aria-haspopup="dialog" onClick={openEntry}>Dictionary <Icon name="chevronRight" size={16}/></Button>}
-      {open && <QuickTranslationRoot collection={collection} onSave={onRelatedSave} savedWords={savedWords}><DictionarySheet returnFocus={trigger} blockClose={blockClose} details={details} management={management} example={example} collection={collection} dialogId={dialogId} word={word} meaning={meaning} onSaveMeaning={onSaveMeaning} onRelatedSave={onRelatedSave} savedWords={savedWords} onClose={() => setOpen(false)}/></QuickTranslationRoot>}</>;
+      {open && <QuickTranslationRoot collection={collection} onSave={onRelatedSave} savedWords={savedWords}><DictionarySheet reading={reading} returnFocus={trigger} blockClose={blockClose} details={details} management={management} example={example} collection={collection} dialogId={dialogId} word={word} meaning={meaning} onSaveMeaning={onSaveMeaning} onRelatedSave={onRelatedSave} savedWords={savedWords} onClose={() => setOpen(false)}/></QuickTranslationRoot>}</>;
 }
-function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord, meaning:rootMeaning, onSaveMeaning:rootSaveMeaning, onClose,onRelatedSave,savedWords,collection,example,details,management,blockClose }: {
-    blockClose?:boolean; details?: ReactNode; management?: ReactNode; returnFocus?:React.RefObject<HTMLButtonElement|null>;
+function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord, meaning:rootMeaning, onSaveMeaning:rootSaveMeaning, onClose,onRelatedSave,savedWords,collection,example,details,management,blockClose,reading }: {
+    reading?:unknown;blockClose?:boolean; details?: ReactNode; management?: ReactNode; returnFocus?:React.RefObject<HTMLButtonElement|null>;
     example?:string;collection?:LearningCollection;onRelatedSave?:(input:RelatedInput)=>Promise<void>;savedWords?:string[];
     onSaveMeaning?: (meaning: string) => Promise<void>;
     dialogId: string;
@@ -156,7 +157,7 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
  <div hidden={editingMeaning}>
  {searchOnly?<BilingualSearch onSave={onRelatedSave} savedWords={savedWords}/>:<div className={styles.content}>
  {trail.length>0&&<button type="button" className="text-button" onClick={back}>Back to {trail.length>1?trail[trail.length-2].word:rootWord}</button>}
- <h2 className={`${styles.hero} wb-learning-content`}>{word}</h2>
+ <h2 className={`${styles.hero} wb-learning-content`}><JapaneseReadingText text={word} collection={collection} reading={!trail.length?reading:undefined}/></h2>
  {sensePronunciation ? <p className="wb-supporting">{grammar}{sensePronunciation.ipa&&
    <> · {sensePronunciation.ipa[0]}{sensePronunciation.ipa[1]!==sensePronunciation.ipa[0]&&<> UK · {sensePronunciation.ipa[1]} US</>}</>}
    <small className={styles.senseAudioNote}>Sense-specific audio is unavailable.</small>

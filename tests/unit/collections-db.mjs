@@ -208,6 +208,40 @@ test('Collections additive migration preserves English vocabulary/history and en
       assert.equal((await db.query('select count(*)::int n from learning_collections')).rows[0].n, 3);
       assert.equal((await db.query('select count(*)::int n from storage.objects')).rows[0].n, 1);
     });
+    await t.test('Japanese additive rollout preserves every existing row and isolates levels, saves, history and preference merges',async()=>{
+      await db.exec("reset role;select set_config('request.jwt.claim.sub','',false);comment on function public.noted_guard_duplicate_word() is 'noted-collections-learning-v1';alter table words add column learning_details jsonb;");
+      const fingerprint=async()=>(await db.exec(await read('supabase/japanese_fingerprint.sql'))).find(r=>r.rows?.length).rows;
+      const before=await fingerprint(),policies=(await db.query('select * from pg_policies order by schemaname,tablename,policyname')).rows;
+      const upgrade=await read('supabase/japanese_enable.sql');await db.exec(upgrade);await db.exec(upgrade);
+      const after=await fingerprint();assert.deepEqual(after.filter(r=>r.relation!=='public.learning_languages'),before.filter(r=>r.relation!=='public.learning_languages'));
+      assert.equal(after.find(r=>r.relation==='public.learning_languages').rows,5);
+      assert.deepEqual((await db.query('select * from pg_policies order by schemaname,tablename,policyname')).rows,policies);
+      const verified=(await db.exec(await read('supabase/japanese_verify.sql'))).find(r=>r.rows?.length).rows[0].noted_japanese_verification;
+      assert.equal(verified.japanese_catalog,true);assert.equal(verified.jlpt_constraint,true);assert.equal(verified.snapshot_capability,false);
+      const activate=await read('supabase/japanese_activate.sql');await db.exec(activate);await db.exec(activate);
+      assert.deepEqual((await fingerprint()).filter(r=>r.relation!=='public.learning_languages'),before.filter(r=>r.relation!=='public.learning_languages'));
+      assert.equal((await db.exec(await read('supabase/japanese_verify.sql'))).find(r=>r.rows?.length).rows[0].noted_japanese_verification.snapshot_capability,true);assert.equal(verified.anonymous_can_call,false);assert.equal(verified.authenticated_can_call,true);assert.equal(verified.bad_owners,false);
+      await asUser(A);
+      const ja=(await db.query("insert into learning_collections(user_id,target_language,explanation_language,proficiency_level) values($1,'ja-JP','zh-CN','N5') returning *",[A])).rows[0];
+      await assert.rejects(db.query("update learning_collections set proficiency_level='C1' where id=$1",[ja.id]),/check constraint/);
+      await assert.rejects(db.query("update learning_collections set proficiency_level='N5' where id=$1",[en.id]),/check constraint/);
+      assert.equal((await db.query('select noted_collections_snapshot() data')).rows[0].data.japanese_ready,true);
+      const discover=async(action='get',item=null)=>(await db.query('select noted_japanese_discover($1,$2,$3) data',[ja.id,action,item])).rows[0].data;
+      let state=await discover();assert.equal(state.level,'N5');assert.equal(state.batch.length,6);
+      await assert.rejects(discover('know',state.batch[1]),/Stale Discover position/);
+      await assert.rejects(discover('next'),/Finish/);
+      const first=state.batch[0];state=await discover('save',first);const repeated=await discover('save',first);assert.deepEqual(state,repeated);
+      const saved=(await db.query('select * from words where id=$1',[state.responses[first].library_id])).rows[0];assert.equal(saved.collection_id,ja.id);assert.equal(saved.learning_details.reading.source,'noted-curated');assert.equal(saved.interval_days,0);
+      const oldEnglish=(await db.query('select to_jsonb(d) data from discover_profiles d order by user_id')).rows;
+      for(const item of state.batch.slice(1))state=await discover('know',item);
+      assert.equal((await discover('next')).batch.length,0);assert.equal(Object.keys(state.responses).length,6);
+      await db.query("select noted_japanese_preferences($1,$2)",[ja.id,JSON.stringify({romaji:true,furigana:false,japanese_discover_v1:{}})]);
+      const settings=(await db.query('select preferences from learning_collections where id=$1',[ja.id])).rows[0].preferences;assert.equal(settings.romaji,true);assert.equal(Object.keys(settings.japanese_discover_v1.responses).length,6);
+      await db.query("update learning_collections set proficiency_level='N1' where id=$1",[ja.id]);state=await discover();assert.ok(state.batch.every(id=>id.startsWith('ja-N1-')));assert.equal(Object.keys(state.responses).length,6);
+      assert.deepEqual((await db.query('select to_jsonb(d) data from discover_profiles d order by user_id')).rows,oldEnglish);
+      await asUser(B);await assert.rejects(discover(),/Collection unavailable/);await assert.rejects(db.query('select noted_japanese_preferences($1,$2)',[ja.id,'{}']),/Collection unavailable/);
+      await db.exec('reset role;set role anon');await assert.rejects(discover(),/permission denied/);await assert.rejects(db.query('select noted_japanese_bank()'),/permission denied/);
+    });
   } finally { await db.close(); }
 });
 

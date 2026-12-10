@@ -31,7 +31,7 @@ async function translate(request: Request, body: Record<string, unknown>) {
     }
     const input: import('@/lib/translation-candidates').TranslationInput = { query, context, target: target as Language, explanation,
       source: inputLanguage(query, target as Language, source as Language | 'auto'),
-      level: typeof body.level === 'string' && /^(A[12]|B[12]|C[12]|beginner|intermediate|advanced)$/.test(body.level) ? body.level : 'unspecified' };
+      level: typeof body.level === 'string' && /^(A[12]|B[12]|C[12]|N[1-5]|beginner|intermediate|advanced)$/.test(body.level) ? body.level : 'unspecified' };
     c = await client(request);
     hash = createHash('sha256').update('noted-translation-v2:' + JSON.stringify(input)).digest('hex');
     const reserved = await c.rpc('noted_ai_reserve', { p_hash: hash });
@@ -74,7 +74,7 @@ async function enrich(request:Request,body:Record<string,unknown>,cacheOnly=fals
       ||(explanation!=='zh-CN'&&explanation!=='en')||!targetText(word,target as keyof typeof learningLanguages,120))
       return Response.json({message:'Choose valid languages and confirm AI use.'},{status:400,headers});
     const partOfSpeech=typeof body.partOfSpeech==='string'&&/^[\p{L}\p{M} /-]{1,60}$/u.test(body.partOfSpeech)?body.partOfSpeech:'';
-    const level=typeof body.level==='string'&&/^(A[12]|B[12]|C[12]|beginner|intermediate|advanced)$/.test(body.level)?body.level:'unspecified';
+    const level=typeof body.level==='string'&&/^(A[12]|B[12]|C[12]|N[1-5]|beginner|intermediate|advanced)$/.test(body.level)?body.level:'unspecified';
     const meaning=typeof body.meaning==='string'?body.meaning.trim().slice(0,2000):'';
     const input={word,target,explanation,partOfSpeech,level,meaning} satisfies import('@/lib/dictionary-enrichment').EnrichmentInput;
     c=await client(request);
@@ -122,7 +122,7 @@ async function compare(request:Request,body:Record<string,unknown>,cacheOnly=fal
    return Response.json({message:'Choose valid comparison languages and confirm AI use.'},{status:400,headers});
   let terms:string[];try{terms=comparisonTerms(body.terms,word,target);}catch{return Response.json({message:'Choose two to four distinct terms, including this entry.'},{status:400,headers});}
   const input:import('@/lib/word-comparison').ComparisonInput={word,target,explanation,terms,meaning:typeof body.meaning==='string'?body.meaning.trim().slice(0,2000):'',
-   level:typeof body.level==='string'&&/^(A[12]|B[12]|C[12]|beginner|intermediate|advanced)$/.test(body.level)?body.level:'unspecified',
+   level:typeof body.level==='string'&&/^(A[12]|B[12]|C[12]|N[1-5]|beginner|intermediate|advanced)$/.test(body.level)?body.level:'unspecified',
    partOfSpeech:typeof body.partOfSpeech==='string'&&/^[\p{L}\p{M} /-]{1,60}$/u.test(body.partOfSpeech)?body.partOfSpeech:''};
   c=await client(request);
   hash=createHash('sha256').update('noted-word-comparison-v1:'+JSON.stringify(input)).digest('hex');
@@ -155,7 +155,7 @@ async function connections(request:Request,body:Record<string,unknown>,cacheOnly
   const {target,explanation}=body,word=typeof body.word==='string'?body.word.trim():'';
   if((!cacheOnly&&body.consent!==true)||typeof target!=='string'||!Object.hasOwn(learningLanguages,target)||(explanation!=='en'&&explanation!=='zh-CN')||!targetText(word,target as keyof typeof learningLanguages,120))return Response.json({message:'Choose valid languages and confirm AI use.'},{status:400,headers});
   const text=(value:unknown,max:number)=>typeof value==='string'&&value.length<=max&&!/[<>\x00-\x08]/.test(value)?value.trim():'';
-  const input:import('@/lib/vocabulary-connections').ConnectionInput={word,target,explanation,meaning:text(body.meaning,2000),selectedSense:text(body.selectedSense,180),example:text(body.example,500),partOfSpeech:text(body.partOfSpeech,60),level:typeof body.level==='string'&&/^(A[12]|B[12]|C[12]|beginner|intermediate|advanced)$/.test(body.level)?body.level:'unspecified'};
+  const input:import('@/lib/vocabulary-connections').ConnectionInput={word,target,explanation,meaning:text(body.meaning,2000),selectedSense:text(body.selectedSense,180),example:text(body.example,500),partOfSpeech:text(body.partOfSpeech,60),level:typeof body.level==='string'&&/^(A[12]|B[12]|C[12]|N[1-5]|beginner|intermediate|advanced)$/.test(body.level)?body.level:'unspecified'};
   c=await client(request);hash=createHash('sha256').update('noted-vocabulary-connections-v1:'+JSON.stringify(input)).digest('hex');
   if(cacheOnly){const hit=await c.from('noted_ai_entries').select('payload').eq('query_hash',hash).gt('expires_at',new Date().toISOString()).maybeSingle();if(hit.error)throw Error('Connections cache unavailable');let result=null;if(hit.data?.payload){try{result=parseConnections(hit.data.payload,input);}catch{/* Preserve but do not display invalid old payloads. */}}return Response.json({result},{headers});}
   const reserved=await c.rpc('noted_ai_reserve',{p_hash:hash});if(reserved.error)throw Error('Connections quota unavailable');const state=reserved.data;

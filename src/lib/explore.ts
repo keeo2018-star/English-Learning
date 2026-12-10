@@ -28,7 +28,7 @@ export function exploreRequest(body:Record<string,unknown>,context:{target_langu
  if(!Array.isArray(body.followups)||body.followups.length>6||!Array.isArray(body.exclude)||body.exclude.length>80)throw Error('Start a new topic to keep exploring.');
  const followups=body.followups.map(value=>exploreText(value,300)).filter(Boolean),exclude=[...new Set(body.exclude.map(value=>exploreText(value,120)).filter(Boolean))];
  if(!Object.hasOwn(learningLanguages,context.target_language)||!['en','zh-CN'].includes(context.explanation_language))throw Error('This Collection is unavailable.');
- return {topic,followups,exclude,target:context.target_language,explanation:context.explanation_language,level:/^(A[12]|B[12]|C[12]|beginner|intermediate|advanced)$/.test(context.proficiency_level)?context.proficiency_level:'unspecified'};
+ return {topic,followups,exclude,target:context.target_language,explanation:context.explanation_language,level:/^(A[12]|B[12]|C[12]|N[1-5]|beginner|intermediate|advanced)$/.test(context.proficiency_level)?context.proficiency_level:'unspecified'};
 }
 export function parseExplore(raw:unknown,input:ExploreInput):ExploreResult{
  const reference=completeExploreSet(input);if(reference)return reference;
@@ -43,7 +43,7 @@ export function parseExplore(raw:unknown,input:ExploreInput):ExploreResult{
   const item:ExploreTerm={term,learning_language:input.target,content_type:row.content_type,short_meaning,semantic_category};
   if(row.part_of_speech)item.part_of_speech=exploreText(row.part_of_speech,60);
   if(row.usage_note)item.usage_note=explanation(row.usage_note,300);
-  if(row.example){const example=exploreText(row.example,500);if(targetText(example,input.target,500)&&(input.target==='zh-CN'?example.includes(term):containsItem(example,term))){item.example=example;if(row.example_translation)item.example_translation=explanation(row.example_translation,600);}}
+  if(row.example){const example=exploreText(row.example,500);if(targetText(example,input.target,500)&&(['zh-CN','ja-JP'].includes(input.target)?example.includes(term):containsItem(example,term))){item.example=example;if(row.example_translation)item.example_translation=explanation(row.example_translation,600);}}
   items.push(item);seen.add(key);if(items.length===10)break;
  }catch{/* Reject malformed suggestions individually, never invent missing content. */}}
  if(data.items.length&&!valid)throw Error('No usable vocabulary was returned.');

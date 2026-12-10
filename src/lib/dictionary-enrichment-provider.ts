@@ -1,3 +1,4 @@
+import {japaneseAiGuidance} from './japanese-ai';
 import {configuredAiModel,aiConfigured} from './ai-provider';
 import {parseEnrichment,type EnrichmentInput} from './dictionary-enrichment';
 
@@ -33,7 +34,7 @@ export async function generateEnrichment(input:EnrichmentInput,fetcher:typeof fe
   const response=await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${configuredAiModel()}:generateContent`,{
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY!},signal,
     body:JSON.stringify({
-      systemInstruction:{parts:[{text:guidance}]},
+      systemInstruction:{parts:[{text:guidance+(input.target==='ja-JP'?' '+japaneseAiGuidance:'')}]},
       contents:[{role:'user',parts:[{text:JSON.stringify(input)}]}],
       generationConfig:{temperature:0.2,maxOutputTokens:2700,responseMimeType:'application/json',responseSchema:{
         type:'OBJECT',required:['word','target','explanationLanguage','aiMeaning','senses','comparisons','collocations','contexts','usage'],properties:{word:{...string,enum:[input.word]},target:{...string,enum:[input.target]},explanationLanguage:{...string,enum:[input.explanation]},

@@ -1,4 +1,5 @@
 "use client";
+import {JapaneseDiscover} from './japanese-discover';
 import { Button } from '@/components/ui/button';
 import {VocabularyRow} from '@/components/ui/vocabulary-row';
 import {createLearningItem} from '@/lib/create-learning-item';
@@ -132,7 +133,7 @@ export default function Discover() {
   {supported&&error && <div className={styles.error}><Feedback>{error}</Feedback><Button variant="secondary" disabled={busy} onClick={() => { const retry = pending.current; void perform(retry?.action || 'get', retry?.payload || {}); }}>Try again</Button>{setup && <Link href="/">Back to home</Link>}</div>}
   {supported&&data && !continuous && progress?.current && <Feedback>Continuous Discover needs a one-time database update. Your existing batch remains available.</Feedback>}
   {!item&&discoverOptions}
-  {user&&learning.ready&&!supported?<Card><h2>More languages, soon.</h2><p>Discover for {learning.active?learningLanguages[learning.active.target_language].label:'this Collection'} isn’t available yet. You can add your own vocabulary and review it.</p><Link href="/add" className="wb-control">Add vocabulary</Link></Card>:user === undefined||!learning.ready ? <LoadingState label="Opening Discover…" /> : !user ? <Card className={styles.blue}>
+  {user&&learning.ready&&learning.japaneseReady&&learning.active?.target_language==='ja-JP'?<JapaneseDiscover key={learning.active.id+':'+user.id} collection={learning.active} onSave={saveSelection}/>:user&&learning.ready&&!supported?<Card><h2>More languages, soon.</h2><p>Discover for {learning.active?learningLanguages[learning.active.target_language].label:'this Collection'} isn’t available yet. You can add your own vocabulary and review it.</p><Link href="/add" className="wb-control">Add vocabulary</Link></Card>:user === undefined||!learning.ready ? <LoadingState label="Opening Discover…" /> : !user ? <Card className={styles.blue}>
    <h2>Your next words are waiting.</h2><p>Sign in to keep your vocabulary check and Discover progress in sync.</p><Link className="wb-control" href="/auth">Sign in</Link>
   </Card> : !data ? !error && <LoadingState label="Finding your place…" /> : <>
    {assessment?.status === 'in_progress' && assessment.question ? <section aria-label="Vocabulary check">

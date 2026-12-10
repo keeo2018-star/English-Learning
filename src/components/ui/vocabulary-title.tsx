@@ -1,8 +1,10 @@
 "use client";
 
+import {JapaneseReadingText} from './japanese-reading';
+import type {LearningCollection} from '@/lib/collections';
 import { useLayoutEffect, useRef } from "react";
 
-export function VocabularyTitle({ text, fit = false, translate=false,language }: { text: string; fit?: boolean;translate?:boolean;language?:string }) {
+export function VocabularyTitle({ text, fit = false, translate=false,language,collection,reading,showFurigana }: { text: string; fit?: boolean;translate?:boolean;language?:string;collection?:LearningCollection;reading?:unknown;showFurigana?:boolean }) {
   const title = useRef<HTMLHeadingElement>(null);
   const long = Array.from(text.trim()).length >= 44 || /\S{28,}/u.test(text);
 
@@ -50,5 +52,5 @@ export function VocabularyTitle({ text, fit = false, translate=false,language }:
     };
   }, [fit, long, text]);
 
-  return <h2 data-quick-text={translate||undefined} lang={language} ref={title} className="wb-vocabulary-title wb-learning-content" data-phrase={/\s/u.test(text.trim())||undefined} data-long={long || undefined}>{text}</h2>;
+  return <h2 data-quick-text={translate||undefined} lang={language} ref={title} className="wb-vocabulary-title wb-learning-content" data-phrase={/\s/u.test(text.trim())||undefined} data-long={long || undefined}><JapaneseReadingText text={text} collection={collection} reading={reading} showFurigana={showFurigana}/></h2>;
 }

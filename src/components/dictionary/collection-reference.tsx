@@ -7,7 +7,7 @@ import type { TargetLanguage } from '@/lib/collections';
 
 type Reference = {
     sections: { partOfSpeech: string; definitions: string[] }[];
-    source?: string;
+    source?: string; credit?:string;
 };
 
 function plainText(markup: string) {
@@ -52,8 +52,8 @@ export function CollectionReference({ word, language }: { word: string; language
     return <section className="wb-reference-reading" lang="en">
         <h3>Dictionary definitions in English</h3>
         <DefinitionList items={reference.sections.flatMap(section=>section.definitions.map(definition=>({definition,partOfSpeech:section.partOfSpeech})))}/>
-        <p><a href={reference.source} target="_blank" rel="noreferrer">Wiktionary contributors</a>
-            {' · '}<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+        <p><a href={reference.source} target="_blank" rel="noreferrer">{reference.credit||'Wiktionary contributors'}</a>
+            {' · '}<a href={language==='ja-JP'?'https://www.edrdg.org/edrdg/licence.html':'https://creativecommons.org/licenses/by-sa/4.0/'} target="_blank" rel="noreferrer">{language==='ja-JP'?'EDRDG licence':'CC BY-SA 4.0'}</a>
         </p>
     </section>;
 }

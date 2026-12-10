@@ -17,6 +17,7 @@ import {emptyExplore,keepExplore,readExplore,type ExploreSession} from './explor
 import styles from './explore.module.css';
 
 const prompts={
+ 'ja-JP':['日语点餐常用表达','Japanese phrases for making plans','日语里委婉拒绝的说法','Expressions for Japanese workplace conversations'],
  en:['星座相关的词','Ways to politely disagree at work','Describing someone who sends mixed signals','Words related to tennis matches','More expressive ways to describe a personality'],
  fr:['French phrases for ordering food','法语日常寒暄','How to politely ask for directions in French','French expressions for making plans'],
  es:['Spanish expressions for everyday conversations','西班牙语旅行表达','How to order food politely in Spanish','Spanish vocabulary for tennis matches'],

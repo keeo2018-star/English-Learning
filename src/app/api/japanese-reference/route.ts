@@ -1,0 +1,2 @@
+import {japaneseEntry} from '@/lib/japanese-dictionary';
+export async function GET(request:Request){const query=new URL(request.url).searchParams.get('word')||'';if(!query||query.length>120||/[<>\x00-\x1f]/.test(query))return Response.json({message:'Use a short Japanese word or expression.'},{status:400});try{return Response.json({entry:await japaneseEntry(query)||null},{headers:{'Cache-Control':'public, max-age=3600'}});}catch{return Response.json({message:'Japanese reference is temporarily unavailable.'},{status:503});}}
