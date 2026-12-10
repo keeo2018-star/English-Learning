@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import {OfflineReviewSync} from '@/components/learning/offline-review-sync';
 import { PwaRegistration } from "@/components/ui/pwa-registration";
+import {ControlModality} from '@/components/ui/control-modality';
 import { KnockoutControls } from "@/components/ui/knockout-controls";
 import "./globals.css";
 import "@/components/ui/design-system.css";
 import "@/components/ui/controls.css";
+import "@/components/learning/review.css";
 import "../../public/interaction-policy.css";
 
 const roboto = localFont({
@@ -41,7 +43,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={roboto.variable} data-app-build={process.env.VERCEL_GIT_COMMIT_SHA||'local-v6'}>
-      <body>{children}<KnockoutControls /><PwaRegistration /><OfflineReviewSync /></body>
+      <body>{children}<ControlModality/><KnockoutControls /><PwaRegistration /><OfflineReviewSync /></body>
     </html>
   );
 }

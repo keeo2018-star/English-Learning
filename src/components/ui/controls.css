@@ -1,6 +1,6 @@
 /* Shared controls: one visual boundary, measured selection, quiet pointer focus. */
 :root {
- --wb-control-border-width:1px;
+ --wb-control-border-width:1.5px;
  --wb-control-border:var(--wb-control-border-width) solid var(--wb-black);
  --wb-control-compact-height:44px;
  --wb-control-cta-height:56px;
@@ -8,13 +8,71 @@
  --wb-control-compact-padding:16px;
  --wb-control-cta-padding:24px;
  --wb-menu-padding:6px;
- --wb-motion-selection:240ms;
+ --wb-motion-selection:260ms;
  --wb-motion-menu:180ms;
  --wb-ease-settle:cubic-bezier(.22,1,.36,1);
  --wb-press-scale:.98;
  --wb-list-row-padding:16px;
  --wb-list-copy-gap:5px;
 }
+/* Shared native button geometry. Compact surfaces sit inside their own hit area. */
+.wb-button[data-button-variant] {
+  --button-height: var(--wb-control-height);
+  --button-padding: var(--wb-control-padding);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--wb-space-2);
+  min-block-size: var(--button-height);
+  padding: 4px var(--button-padding);
+  border: var(--wb-control-border-width) solid transparent;
+  border-radius: var(--wb-radius-pill);
+  line-height: var(--wb-leading-control);
+  box-shadow: none;
+  translate: none;
+  scale: none;
+  transition:background-color var(--wb-motion-state) var(--wb-ease-settle),color var(--wb-motion-state) var(--wb-ease-settle),border-color var(--wb-motion-state) var(--wb-ease-settle),transform var(--wb-motion-press) var(--wb-ease-settle);
+}
+.wb-button[data-button-variant="secondary"],
+.wb-button[data-button-variant="toggle"] { background: transparent; color: inherit; border-color: currentColor; }
+.wb-button[data-button-variant="ghost"],
+.wb-button[data-button-variant="icon"] { background: transparent; color: inherit; }
+.wb-button[data-button-variant="destructive"] { border-color: var(--wb-black); }
+.wb-color-blue .wb-button[data-button-variant="primary"]:not(dialog *) { background: var(--wb-white); color: var(--wb-black); }
+.wb-button[data-button-variant][aria-pressed="true"]:not([data-button-surface]) {
+  background: var(--wb-black);
+  border-color: var(--wb-black);
+  color: var(--wb-white);
+}
+.wb-button[data-button-variant]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+:is(button, a, [role="button"])[data-wb-pointer-restored="true"]:focus { outline: none; }
+.wb-button[data-wb-pointer-restored="true"][data-button-variant]:focus { outline: none; }
+.wb-button[data-button-variant]:is(:hover,:active) { translate: none; scale: none; }
+.wb-button[data-button-surface] {
+  min-block-size: var(--wb-touch);
+  min-inline-size: var(--wb-touch);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.wb-button-surface {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wb-space-1);
+  min-block-size: var(--button-height);
+  padding-inline: var(--button-padding);
+  border-radius: inherit;
+  background: var(--wb-grey);
+  color:var(--wb-black);
+}
+.wb-button[data-button-size="icon"] > .wb-button-surface { min-inline-size: var(--button-height); }
+.wb-icon-button[data-variant="neutral"] > .wb-button-surface { background: transparent;color:inherit; }
+.wb-icon-button[data-variant="primary"] > .wb-button-surface,
+.wb-button[data-button-surface][aria-pressed="true"] > .wb-button-surface { background: var(--wb-black); color: var(--wb-white); }
 .wb-button[data-button-variant] { --button-height:var(--wb-control-height);--button-padding:var(--wb-control-padding);border-width:var(--wb-control-border-width); }
 .wb-button[data-button-size="medium"],.wb-button[data-button-size="small"] { --button-height:var(--wb-control-compact-height);--button-padding:var(--wb-control-compact-padding); }
 .wb-button[data-button-size="cta"] { --button-height:var(--wb-control-cta-height);--button-padding:var(--wb-control-cta-padding); }
@@ -75,7 +133,7 @@
  .wb-segment-indicator { transition-duration:0s!important; }
  .wb-segment-indicator,.wb-select-menu-trigger,.wb-button[data-button-surface] > .wb-button-surface,.wb-vocabulary-row { transition:none; }
  .wb-select-menu-options { animation-duration:.01ms; }
- .wb-button[data-button-variant]:active:not(:disabled),.wb-button[data-button-surface]:active > .wb-button-surface,.wb-select-menu-trigger:active { transform:none; }
+ .wb-button[data-button-variant]:active:not(:disabled),.wb-button[data-button-surface]:active:not(:disabled) > .wb-button-surface,.wb-select-menu-trigger:active { transform:none; }
 }
 
 :is(.wb-button,.wb-select,.wb-select-menu,.wb-vocabulary-row) { -webkit-tap-highlight-color:transparent; }
@@ -83,3 +141,13 @@
 .language-trigger .wb-picker-value { transition:transform var(--wb-motion-press) var(--wb-ease-settle); }
 .language-trigger:active:not(:disabled) .wb-picker-value { transform:scale(var(--wb-press-scale)); }
 @media(prefers-reduced-motion:reduce) { .language-trigger .wb-picker-value { transition:none;transform:none!important; } }
+
+/* Focus is drawn on the visible surface, never both the hit area and surface. */
+.wb-button[data-button-surface]:focus-visible { outline:none; }
+html:not([data-wb-input-mode="pointer"]) .wb-button[data-button-surface]:focus-visible > .wb-button-surface { outline:2px solid currentColor;outline-offset:-2px;border-color:transparent; }
+html[data-wb-input-mode="pointer"] :is(.wb-button,.wb-select,.wb-select-menu-trigger,.language-trigger,.wb-control,.wb-control-outline,.button,.wb-knockout):focus,
+html[data-wb-input-mode="pointer"] .wb-button:focus > .wb-button-surface { outline:none;box-shadow:none; }
+.wb-control-outline { border-width:var(--wb-control-border-width); }
+button:focus-visible,.wb-control-outline:focus-visible,.wb-control:focus-visible,.button:focus-visible { outline:2px solid currentColor;outline-offset:-2px; }
+.wb-knockout.wb-knockout:focus-visible { outline:2px solid var(--wb-white);outline-offset:-2px; }
+html[data-wb-input-mode="pointer"] :is(button,.wb-control,.wb-control-outline,.button):focus { outline:none;box-shadow:none; }

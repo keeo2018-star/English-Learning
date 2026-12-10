@@ -38,9 +38,9 @@ for(const width of [320,375,390,430,768,1280])test(`stable Review controls and s
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.getByRole('button',{name:'Sure',exact:true}).click();await expect(page.locator('.review-card h2')).toHaveText('steady');expect(await study.evaluate(el=>el.scrollTop)).toBe(0);
 });
-test('bold emphasis, reduced motion and Dictionary scroll preservation',async({page})=>{
+test('inline highlight, reduced motion and Dictionary scroll preservation',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page);await page.goto('/review');await page.getByRole('button',{name:/Reveal (meaning|answer)/}).click();
- if(!process.env.NOTED_BEFORE){const emphasis=page.locator('[data-context-example] .wb-word-highlight').first();await expect(emphasis).toHaveCSS('font-weight','700');await expect(emphasis).toHaveCSS('background-color','rgba(0, 0, 0, 0)');expect(await emphasis.evaluate(el=>el.tagName)).toBe('STRONG');}
+ if(!process.env.NOTED_BEFORE){const emphasis=page.locator('[data-context-example] .wb-word-highlight').first();await expect(emphasis).toHaveCSS('font-weight','700');await expect(emphasis).toHaveCSS('background-color','rgb(193, 255, 50)');expect(await emphasis.evaluate(el=>el.tagName)).toBe('MARK');}
  const study=page.locator('.wb-review-study');if(!process.env.NOTED_BEFORE)await study.evaluate(el=>el.scrollTop=el.scrollHeight);
  await page.getByRole('button',{name:'Dictionary for calm',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Dictionary',exact:true});await expect(dialog).toBeVisible();if(shots)await page.screenshot({animations:'disabled',path:shots+'/dictionary.png'});await dialog.getByRole('button',{name:'Close',exact:true}).click();await expect(page.locator('.review-ratings')).toBeVisible();
 });

@@ -50,5 +50,5 @@ export function VocabularyTitle({ text, fit = false, translate=false,language }:
     };
   }, [fit, long, text]);
 
-  return <h2 data-quick-text={translate||undefined} lang={language} ref={title} className="wb-vocabulary-title wb-learning-content" data-long={long || undefined}>{text}</h2>;
+  return <h2 data-quick-text={translate||undefined} lang={language} ref={title} className="wb-vocabulary-title wb-learning-content" data-phrase={/\s/u.test(text.trim())||undefined} data-long={long || undefined}>{text}</h2>;
 }

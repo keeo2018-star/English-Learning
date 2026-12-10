@@ -58,10 +58,11 @@ export function ContextExample({item,owner,lookup=true,language='en',labelExampl
  const reportExample=useContext(VisibleReferenceExample);
  useEffect(()=>{if(labelExample)reportExample?.(text);return()=>{if(labelExample)reportExample?.('');};},[labelExample,reportExample,text]);
  if(!show)return null;
+ const pair=<BilingualExample context sourceLanguage={language} label={(item.example_source==='ai'||details?.exampleSource==='ai')&&trusted||reference?.ai?'AI-generated example':'Example'}
+   source={<HighlightWord text={text} target={item.word} surface={trusted?details?.highlight:undefined} language={language}/>} translation={trusted?details?.exampleTranslation:reference?.translation} translationLanguage={details?.explanationLanguage==='en'?'en':'zh'}/>;
  return <>
   <span ref={anchor} aria-hidden="true"/>
-  {text&&labelExample?<BilingualExample context sourceLanguage={language} label={(item.example_source==='ai'||details?.exampleSource==='ai')&&trusted||reference?.ai?'AI-generated example':'Example'}
-    source={<HighlightWord text={text} target={item.word} surface={trusted?details?.highlight:undefined} language={language}/>} translation={trusted?details?.exampleTranslation:reference?.translation} translationLanguage={details?.explanationLanguage==='en'?'en':'zh'}/>:text&&<blockquote className="wb-learning-content" data-quick-text lang={language} data-context-example>
+  {text&&labelExample?(review&&text.length>1200?<Disclosure label="Read full example">{pair}</Disclosure>:pair):text&&<blockquote className="wb-learning-content" data-quick-text lang={language} data-context-example>
    {(item.example_source==='ai'||details?.exampleSource==='ai')&&trusted?<small className="ai-label">AI-generated example</small>:labelExample&&<small className="saved-learning-note">{trusted?'Saved example':'Dictionary example'}</small>}
    {<HighlightWord text={text} target={item.word} surface={trusted?details?.highlight:undefined} language={language}/>}
    {trusted&&details?.exampleTranslation&&<small className="saved-learning-note">{details.exampleTranslation}</small>}

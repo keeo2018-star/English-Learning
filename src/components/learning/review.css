@@ -1,0 +1,32 @@
+/* Review owns one scrollable learning region and one stable action region. */
+.wb-app-frame > main:has(.wb-review-stage) { height:100%;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding-block-end:12px;overflow-y:auto; }
+.wb-page-content:has(.wb-review-stage) > :not(.wb-review-stage) { flex-shrink:0; }
+.wb-page-content:has(.wb-review-stage) > :is(.review-modes,.wb-review-utilities,.review-progress) { margin-block:0; }
+.wb-review-stage { --wb-reference-secondary:var(--wb-black);--wb-example-rule:currentColor; }
+.wb-review-stage.wb-card.wb-learning-card {flex:1;min-height:140px;width:100%;max-width:var(--wb-learning-width);margin:0 auto;display:flex;flex-direction:column;gap:0;position:relative;padding:0;justify-content:initial;overflow:visible; }
+.wb-review-stage.wb-color-blue { --wb-reference-secondary:#fff;color:#fff; }
+.wb-review-stage.wb-learning-card.wb-card:has(>.review-card-tools) { padding-top:0; }
+.wb-review-stage .review-card-tools { z-index:2; }
+.wb-review-study { flex:1;min-height:44px;width:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;scrollbar-width:thin;border-radius:var(--wb-radius-card) var(--wb-radius-card) 0 0; }
+.wb-review-study[data-revealed] { padding-block-start:32px; }
+.wb-review-study-content { flex:none;min-height:100%;width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:0;margin:0; }
+.wb-review-front { flex:none;width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;margin-block:auto;position:relative;z-index:1; }
+.wb-review-study[data-revealed] .wb-review-front { margin-block:0; }
+.wb-review-front .wb-vocabulary-title[data-phrase] { font-size:clamp(1.75rem,6vw,3.5rem); }
+.wb-review-answer { flex:none;width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:0; }
+.wb-review-answer[hidden] { display:none; }
+.wb-review-answer > p { margin:22px 0 0;font-size:clamp(18px,3vw,24px);line-height:1.45;overflow-wrap:anywhere;white-space:pre-line; }
+.wb-review-answer > figure { width:100%;margin:26px 0 0;text-align:start; }
+.wb-review-answer [data-context-example] { margin:0; }
+.wb-review-answer .wb-review-reference-tools { margin-block-start:18px; }
+.wb-review-answer .wb-disclosure { width:100%;margin-block-start:16px; }
+.wb-review-action-area { flex:none;width:100%;padding:16px 24px 20px;box-sizing:border-box; }
+.wb-review-action-area > .review-reveal,.wb-review-action-area > .review-ratings { width:100%;max-width:none;min-height:48px;margin:0;padding:0; }
+.wb-review-action-area .review-ratings { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.wb-review-action-area .wb-button { min-height:48px; }
+.wb-review-study:focus-visible { outline:2px solid currentColor;outline-offset:-4px; }
+@media(max-height:650px){ .wb-review-study { padding-inline:20px; } .wb-review-action-area { padding:12px 20px 16px; } }
+@media(prefers-reduced-motion:no-preference){ .wb-review-stage { animation:wb-state-enter 200ms var(--wb-ease-settle) both; } .wb-review-action-area > * { animation:wb-state-enter 200ms var(--wb-ease-settle) both; } }
+
+.review-save-error { margin:0 0 10px;font-size:.875rem;line-height:1.4;text-align:start;color:inherit; }
+.wb-review-stage:has(>.review-card-tools) .wb-review-study { padding-block-start:calc(var(--wb-touch) + var(--wb-space-3)); }

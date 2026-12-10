@@ -3,6 +3,7 @@ import { VocabularyTitle } from "@/components/ui/vocabulary-title";
 import { Button } from '@/components/ui/button';
 import {Icon,IconButton} from "@/components/ui/icon";
 import {SelectMenu} from '@/components/ui/select-menu';
+import {useReviewReveal} from './use-review-reveal';
 import {Segments} from '@/components/ui/segments';
 import {Toast} from '@/components/ui/toast';
 import {useConfirmation} from './use-confirmation';
@@ -543,6 +544,7 @@ export default function Workspace({
   const sessionTotal = visibleSession?.queue.filter(entry => visibleSession.completed.includes(entry.eventId) || words.some(word => word.id === entry.id)).length ?? 0;
   const reviewedCount = visibleSession?.completed.length ?? 0;
   const card = randomMode ? words.find(word => word.id === reviewCard?.id) : due.find(word=>word.id===revealed)||due[0];
+  const reviewMotion=useReviewReveal(`${page}/${collection?.id}/${card?.id}/${randomMode?randomPosition:'due'}`,!!card&&revealed===card.id);
   useEffect(()=>{
     if(deleting||!deleteFocusPending.current)return;
     deleteFocusPending.current=false;
@@ -850,13 +852,14 @@ export default function Workspace({
                   className="panel review-card wb-learning-card wb-review-stage"
                 >
                   {randomMode&&<div className="review-card-tools"><IconButton icon="trash" label="Delete entry" variant="soft" disabled={busy} onClick={()=>void requestDelete(card)}/></div>}
-                  <div className="wb-review-study" tabIndex={0} role="region" aria-label="Vocabulary and answer"><div className="wb-review-study-content">
-                  <VocabularyTitle text={prompt} translate={revealed===card.id} language={direction==='reverse'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'}/>
+                  <div ref={reviewMotion.study} data-revealed={revealed===card.id||undefined} className="wb-review-study" tabIndex={0} role="region" aria-label="Vocabulary and answer"><div className="wb-review-study-content">
+                  <div ref={reviewMotion.front} className="wb-review-front"><VocabularyTitle text={prompt} translate={revealed===card.id} language={direction==='reverse'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'}/>
                   {(!randomMode || direction === "forward" || revealed === card.id) && (itemType(card)==='expression'?<ExpressionReviewAudio accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)} note={voiceMetadata.files.find(file=>file.item_id===card.id&&file.state==='active'&&file.stored&&!file.preserved_for_word)}/>:<ReviewPronunciation accent={collection?.preferences.accent==='US'?'US':'UK'} language={collection?.target_language} text={card.word} automatic={autoPronunciation&&(refreshed||!supabase||typeof navigator!=='undefined'&&!navigator.onLine)}/>)}
+                  </div><div ref={reviewMotion.answer} className="wb-review-answer" hidden={revealed!==card.id}>
                   {revealed === card.id && (
                     <>
-                      <p data-quick-text lang={direction==='forward'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'} className="wb-meaning-reveal wb-learning-content">{direction === "forward" ? primaryMeaning(card.meaning) || 'No meaning saved yet. Open Dictionary to add one.' : card.word}</p>
-                      {direction === "context" && <p data-quick-text lang={collection?.explanation_language||'zh-CN'} className="wb-learning-content">{primaryMeaning(card.meaning)}</p>}
+                      <p data-quick-text lang={direction==='forward'?collection?.explanation_language||'zh-CN':collection?.target_language||'en'} className="wb-meaning-reveal wb-learning-content">{direction === "forward" ? card.meaning || 'No meaning saved yet. Open Dictionary to add one.' : card.word}</p>
+                      {direction === "context" && <p data-quick-text lang={collection?.explanation_language||'zh-CN'} className="wb-learning-content">{card.meaning}</p>}
                     </>
                   )}
                   <ContextExample item={card} owner={account} language={collection?.target_language}
@@ -866,11 +869,11 @@ export default function Workspace({
                     <>
                       <div className="wb-review-reference-tools"><DictionaryButton onRelatedSave={saveRelated} savedWords={dictionarySavedWords} word={card.word} meaning={card.meaning} example={card.example} details={<ContextExample labelExample item={card} owner={account} language={collection?.target_language} lookup={false}/>} collection={collection||undefined} onSaveMeaning={value => saveDictionaryMeaning(card, value)} />
                       <QuickTranslationAction/></div>
-                      {reviewError&&<p role="status">{reviewError}</p>}
                     </>
                   ) : null}
-                  </div></div>
+                  </div></div></div>
                   <div className="wb-review-action-area">
+                  {reviewError&&<p role="status" className="review-save-error">{reviewError}</p>}
                   {revealed === card.id ? (
                       <div className="actions review-ratings" role="group" aria-label="How well did you recall it?" aria-busy={pendingRating!==null}>
                         <SelectableButton selected={pendingRating === "unsure"} className="secondary" disabled={busy||pendingRating!==null}
@@ -879,7 +882,7 @@ export default function Workspace({
                           onClick={() => void grade(card, "sure")}>Sure</SelectableButton>
                       </div>
                   ) : (
-                    <Button ref={revealButton} className="review-reveal" onClick={() => {setRevealed(card.id);}}>
+                    <Button ref={revealButton} className="review-reveal" onClick={() => {reviewMotion.prepare();setRevealed(card.id);}}>
                       Reveal meaning
                     </Button>
                   )}

@@ -1,3 +1,5 @@
+> Updated by [ux-completion.md](./ux-completion.md): lime inline highlights, full saved meanings and measured persistent-title Reveal motion supersede the earlier bold-only presentation.
+
 # Shared interaction refinement
 
 No database, RLS, billing or scheduling changes.

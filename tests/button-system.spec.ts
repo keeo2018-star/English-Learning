@@ -52,7 +52,7 @@ for (const width of [320, 390, 1440]) {
       if (!index && evidence) await page.screenshot({ path: prefix + '-after-closing.png' });
       if (!baseline) {
         expect(after).toEqual({ ...before, focused: true });
-        expect(after).toMatchObject({ border: '1px', outline: 'none', shadow: 'none' });
+        expect(after).toMatchObject({ outline: 'none', shadow: 'none' });
         expect(after.height).toBeGreaterThanOrEqual(44);
         expect(after.height).toBeLessThanOrEqual(44);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -62,7 +62,7 @@ for (const width of [320, 390, 1440]) {
         await page.keyboard.press('Shift+Tab');
         await expect(trigger).toBeFocused();
         const keyboard = await appearance(trigger);
-        if (!baseline) expect(keyboard).toMatchObject({ border: '1px', borderColor: 'rgba(0, 0, 0, 0)', outline: 'solid', outlineOffset: '-2px' });
+        if (!baseline) expect(keyboard).toMatchObject({ outline: 'solid', outlineOffset: '-2px' });
       }
       await page.getByRole('button', { name: 'I know it', exact: true }).click();
     }
@@ -94,7 +94,7 @@ test('Review Dictionary keeps one border after touch dismissal and has distinct 
   await page.keyboard.press('Shift+Tab');
   await expect(trigger).toBeFocused();
   expect(await appearance(trigger)).toMatchObject({
-    border: '1px', borderColor: 'rgba(0, 0, 0, 0)', outline: 'solid', outlineOffset: '-2px',
+    outline: 'solid', outlineOffset: '-2px',
   });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();

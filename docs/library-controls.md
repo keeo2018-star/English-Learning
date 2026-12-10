@@ -1,3 +1,5 @@
+> See [ux-completion.md](./ux-completion.md) for the consolidated 1.5px control boundary, keyboard-only visible-surface focus and continuous motion verification.
+
 # Shared controls and editorial Library
 
 No production schema, RLS, vocabulary or scheduling changes.

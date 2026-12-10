@@ -15,7 +15,7 @@ test.describe('selectable learning-word highlights', () => {
     const mark = dialog.locator('blockquote .wb-word-highlight');
     await expect(mark).toHaveCount(1);
     await expect(mark).toHaveText(word === 'satiate' ? 'Satiate' : 'CAUGHT OFF GUARD');
-    await expect(mark).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(mark).toHaveCSS('background-color', 'rgb(193, 255, 50)');
     await expect(mark).toHaveCSS('user-select', 'text');
     expect(await dialog.locator('blockquote p').textContent()).toBe(example);
     await expect(dialog.locator('section').filter({ has: page.getByRole('heading', { name: 'English', exact: true }) }).locator('p .wb-word-highlight')).toHaveCount(1);
