@@ -64,4 +64,4 @@
 .library { border:0; background:var(--wb-grey); }
 
 .action,.library,.dueAction { transition:transform var(--wb-motion-press) var(--wb-ease),box-shadow var(--wb-motion-state) var(--wb-ease); }
-.action:active,.library:active,.dueAction:active { transform:scale(.985); }
+.action:active,.library:active,.dueAction:active { transform:scale(var(--wb-press-scale,.98)); }

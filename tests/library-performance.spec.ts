@@ -49,7 +49,7 @@ test.describe('Library search performance and reliability', () => {
     await expect(input).toHaveValue('needle');
     await expect(page.locator('.word-row')).toHaveCount(1);
     const active = page.getByRole('group', { name: 'Library content type' }).getByRole('button', { name: 'All', exact: true });
-    await expect(active).toHaveClass(/wb-knockout/);
+    await expect(active.locator('..').locator('.wb-segment-indicator')).toBeVisible();await expect(active).toHaveCSS('mix-blend-mode','normal');
     await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
     await active.evaluate(element => {
       const state = { writes: 0 };

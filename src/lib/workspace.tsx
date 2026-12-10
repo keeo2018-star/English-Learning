@@ -2,6 +2,7 @@
 import { VocabularyTitle } from "@/components/ui/vocabulary-title";
 import { Button } from '@/components/ui/button';
 import {Icon,IconButton} from "@/components/ui/icon";
+import {SelectMenu} from '@/components/ui/select-menu';
 import {Segments} from '@/components/ui/segments';
 import {Toast} from '@/components/ui/toast';
 import {useConfirmation} from './use-confirmation';
@@ -730,15 +731,17 @@ export default function Workspace({
                   onValueChange={(value) => { setQuery(value); setLibraryPage(0); }}
                 />
               </div>
-              {learning.enabled&&learning.collections.length>1&&<label className="library-scope">Browse<Select aria-label="Library browsing scope" value={allLanguages?'all':'current'} onChange={event=>{setAllLanguages(event.target.value==='all');setLibraryPage(0);}}><option value="current">Current language</option><option value="all">All languages</option></Select></label>}
-              <div className="library-metadata wb-ui-text">
-                <p role="status" aria-label="Library count">{searchPending ? "Searching…" : deferredQuery.trim() ? `${matchingWords.length} ${matchingWords.length === 1 ? "result" : "results"}` : `${visibleWords.length} ${visibleWords.length === 1 ? "saved item" : "saved items"}`}</p>
-                <span>Words: {wordCount} · Expressions: {words.length - wordCount}</span>
-              </div>
-              {qualityChecks.length>0&&<Disclosure label="Check learning content"><p className="wb-supporting">Some saved meanings are long or may contain different senses. Original data is unchanged. Open an entry to choose a meaning or edit its example.</p><ul>{qualityChecks.map(item=><li key={item.id}>{item.word}: {item.issue}</li>)}</ul></Disclosure>}
+              <div className="library-filter-tools">
               <div className="library-filters"><Segments label="Library content type">
                 {([['all', 'All'], ['word', 'Words'], ['expression', 'Expressions']] as const).map(([type, label]) => <SelectableButton key={type} className="secondary" selected={typeFilter === type} onClick={() => { setTypeFilter(type); setLibraryPage(0); }}>{label}</SelectableButton>)}
               </Segments></div>
+              {learning.enabled&&learning.collections.length>1&&<SelectMenu label="Library browsing scope" value={allLanguages?'all':'current'} options={[{value:'current',label:'Current language'},{value:'all',label:'All languages'}]} onValueChange={value=>{setAllLanguages(value==='all');setLibraryPage(0);}}/>}
+              </div>
+              {qualityChecks.length>0&&<Disclosure className="library-content-check" label="Check learning content"><p className="wb-supporting">Some saved meanings are long or may contain different senses. Original data is unchanged. Open an entry to choose a meaning or edit its example.</p><ul>{qualityChecks.map(item=><li key={item.id}>{item.word}: {item.issue}</li>)}</ul></Disclosure>}
+              <div className="library-metadata wb-ui-text">
+                <p role="status" aria-label="Library count">{searchPending ? "Searching…" : deferredQuery.trim()||typeFilter!=='all' ? `${matchingWords.length} ${matchingWords.length === 1 ? "result" : "results"}` : `${visibleWords.length} ${visibleWords.length === 1 ? "saved item" : "saved items"}`}</p>
+                <span>Words: {wordCount} · Expressions: {libraryIndex.length - wordCount}</span>
+              </div>
               <div ref={libraryResults} tabIndex={-1} role="region" className="library-results" aria-label="Library results" aria-busy={searchPending}>
               {displayedWords.map(w => {
                 const entry=entryCollection(w);

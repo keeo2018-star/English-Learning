@@ -18,7 +18,7 @@ test.describe('review controls stay stable during grading', () => {
     await page.route('**/api/dictionary?*', route => route.fulfill({ status: 404, json: {} }));
     await page.goto('/review');
     const due = page.getByRole('button', { name: 'Due words', exact: true });
-    await expect(due).toHaveClass(/wb-knockout/);
+    await expect(due.locator('..').locator('.wb-segment-indicator')).toBeVisible();
     await page.getByRole('button', { name: 'Reveal meaning', exact: true }).click();
     await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
     await due.evaluate(element => {
@@ -35,7 +35,7 @@ test.describe('review controls stay stable during grading', () => {
     release();
     await expect(page.locator('.review-card h2')).toHaveText('world');
     await expect(due).toBeEnabled();
-    await expect(due).toHaveClass(/wb-knockout/);
+    await expect(due.locator('..').locator('.wb-segment-indicator')).toBeVisible();
     await expect(due).toHaveAttribute('aria-pressed', 'true');
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const result = await due.evaluate(element => {

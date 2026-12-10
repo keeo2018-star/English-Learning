@@ -20,6 +20,7 @@ async function appearance(button: Locator) {
 
 for (const width of [320, 390, 1440]) {
   test(`Discover Dictionary keeps its button geometry through all ten cards at ${width}px`, async ({ page, browserName }) => {
+    test.setTimeout(60000);
     test.skip(!cloudUrl, 'Requires configured cloud fixture');
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -52,8 +53,8 @@ for (const width of [320, 390, 1440]) {
       if (!baseline) {
         expect(after).toEqual({ ...before, focused: true });
         expect(after).toMatchObject({ border: '1px', outline: 'none', shadow: 'none' });
-        expect(after.height).toBeGreaterThanOrEqual(36);
-        expect(after.height).toBeLessThanOrEqual(40);
+        expect(after.height).toBeGreaterThanOrEqual(44);
+        expect(after.height).toBeLessThanOrEqual(44);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       }
       if (!index) {

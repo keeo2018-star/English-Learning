@@ -1,0 +1,85 @@
+/* Shared controls: one visual boundary, measured selection, quiet pointer focus. */
+:root {
+ --wb-control-border-width:1px;
+ --wb-control-border:var(--wb-control-border-width) solid var(--wb-black);
+ --wb-control-compact-height:44px;
+ --wb-control-cta-height:56px;
+ --wb-control-padding:20px;
+ --wb-control-compact-padding:16px;
+ --wb-control-cta-padding:24px;
+ --wb-menu-padding:6px;
+ --wb-motion-selection:240ms;
+ --wb-motion-menu:180ms;
+ --wb-ease-settle:cubic-bezier(.22,1,.36,1);
+ --wb-press-scale:.98;
+ --wb-list-row-padding:16px;
+ --wb-list-copy-gap:5px;
+}
+.wb-button[data-button-variant] { --button-height:var(--wb-control-height);--button-padding:var(--wb-control-padding);border-width:var(--wb-control-border-width); }
+.wb-button[data-button-size="medium"],.wb-button[data-button-size="small"] { --button-height:var(--wb-control-compact-height);--button-padding:var(--wb-control-compact-padding); }
+.wb-button[data-button-size="cta"] { --button-height:var(--wb-control-cta-height);--button-padding:var(--wb-control-cta-padding); }
+.wb-button[data-button-size="icon"] { --button-height:34px;--button-padding:0; }
+/* Transparent utility hit targets retain small visible audio pills. */
+.wb-button[data-button-surface][data-button-size="small"] { --button-height:32px;--button-padding:12px; }
+.wb-button[data-button-variant]:active:not(:disabled) { transform:scale(var(--wb-press-scale)); }
+.wb-button[data-button-surface]:active:not(:disabled) { transform:none; }
+.wb-button[data-button-surface] > .wb-button-surface { transition:transform var(--wb-motion-press) var(--wb-ease-settle); }
+.wb-button[data-button-surface]:active:not(:disabled) > .wb-button-surface { transform:scale(var(--wb-press-scale)); }
+.wb-select { border:var(--wb-control-border);box-shadow:none; }
+.wb-select.wb-select:focus-visible { outline:2px solid currentColor;outline-offset:-2px; }
+.wb-select[data-input-modality="pointer"]:focus { outline:none;box-shadow:none; }
+
+.wb-segments { position:relative;isolation:isolate;gap:0;flex-wrap:nowrap; }
+.wb-segment-indicator { position:absolute;inset-block-start:0;inset-inline-start:0;border-radius:var(--wb-radius-pill);background:var(--wb-black);pointer-events:none;opacity:0;transition:transform var(--wb-motion-selection) var(--wb-ease-settle),width var(--wb-motion-selection) var(--wb-ease-settle),height var(--wb-motion-selection) var(--wb-ease-settle); }
+.wb-segments[data-indicator-ready] > .wb-segment-indicator { opacity:1; }
+.wb-segments .wb-button { --button-height:var(--wb-control-compact-height);--button-padding:var(--wb-control-compact-padding);min-block-size:var(--wb-control-compact-height); }
+.wb-segments > :is(button,a) { position:relative;z-index:1;mix-blend-mode:normal;flex-shrink:0; }
+.wb-segments[data-indicator-ready] .wb-button[data-button-variant],.wb-segments[data-indicator-ready] .wb-button[aria-pressed="true"][data-button-variant],.wb-segments[data-indicator-ready] .wb-button > .wb-button-surface,.wb-segments[data-indicator-ready] .wb-button[aria-pressed="true"] > .wb-button-surface { background:transparent;border-color:transparent;box-shadow:none;mix-blend-mode:normal; }
+.wb-segments[data-indicator-ready] .wb-button[aria-pressed="true"],.wb-segments[data-indicator-ready] .wb-button[aria-pressed="true"] > .wb-button-surface { color:var(--wb-white); }
+.wb-segments .wb-button:active:not(:disabled),.wb-segments .wb-button:active > .wb-button-surface { transform:none; }
+.wb-calendar-tools .wb-segments .wb-button[data-button-surface] { min-height:var(--wb-control-compact-height); }
+
+.wb-select-menu { position:relative;display:inline-flex;min-width:0;max-width:100%;vertical-align:middle; }
+.wb-select-menu-trigger { display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--wb-control-compact-height);max-width:100%;padding:8px var(--wb-control-compact-padding);border:var(--wb-control-border);border-radius:var(--wb-radius-pill);background:transparent;color:var(--wb-black);font-size:.8125rem;font-weight:var(--wb-medium);line-height:1.4;box-shadow:none;transition:transform var(--wb-motion-press) var(--wb-ease-settle),background-color var(--wb-motion-state) var(--wb-ease-settle); }
+.wb-select-menu-trigger > svg { flex:none; }
+.wb-select-menu-trigger:focus-visible { outline:2px solid currentColor;outline-offset:-2px; }
+.wb-select-menu[data-input-modality="pointer"] .wb-select-menu-trigger:focus { outline:none;box-shadow:none; }
+.wb-select-menu-trigger:active:not(:disabled) { transform:scale(var(--wb-press-scale)); }
+.wb-select-menu-options { position:absolute;z-index:25;inset-inline-end:0;top:calc(100% + 6px);width:max-content;min-width:100%;max-width:calc(100vw - 40px);max-height:min(240px,50dvh);overflow-y:auto;overscroll-behavior:contain;padding:var(--wb-menu-padding);border:var(--wb-control-border);border-radius:var(--wb-radius-small);background:var(--wb-offwhite);color:var(--wb-black);animation:wb-menu-open var(--wb-motion-menu) var(--wb-ease-settle) both;--wb-menu-offset:-5px; }
+.wb-select-menu[data-above] .wb-select-menu-options { top:auto;bottom:calc(100% + 6px);--wb-menu-offset:5px; }
+.wb-select-menu-options[data-closing] { pointer-events:none;animation-name:wb-menu-close; }
+.wb-select-menu .wb-select-menu-option { display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 10px;border:0;border-radius:var(--wb-radius-small);background:transparent;color:inherit;font-size:.8125rem;line-height:1.4;cursor:pointer;mix-blend-mode:normal; }
+.wb-select-menu .wb-select-menu-option[data-active] { background:var(--wb-grey); }
+@keyframes wb-menu-open { from{opacity:0;transform:translateY(var(--wb-menu-offset));} to{opacity:1;transform:none;} }
+@keyframes wb-menu-close { from{opacity:1;transform:none;} to{opacity:0;transform:translateY(var(--wb-menu-offset));} }
+
+.library-filter-tools { display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-block:0 8px; }
+.library-filter-tools .library-filters { margin:0;max-width:100%; }
+.library-filter-tools .wb-select-menu { margin-inline-start:auto; }
+.library-metadata { display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:8px 0 4px;font-size:.875rem; }
+.library-metadata p { margin:0; }
+.library-metadata > span { font-size:.75rem;font-weight:400; }
+.library-content-check { margin:0; }
+.library-content-check > summary { min-height:36px;font-size:.75rem;font-weight:400; }
+.library-results > .word-row { position:relative;margin:0;padding:0;border:0; }
+.library-results > .word-row + .word-row::before { content:'';position:absolute;top:0;inset-inline:0 28px;border-block-start:var(--wb-divider);pointer-events:none; }
+.wb-vocabulary-row.wb-vocabulary-row { padding-block:var(--wb-list-row-padding);border-radius:8px;transition:background-color var(--wb-motion-press) var(--wb-ease-settle); }
+.wb-vocabulary-copy { gap:var(--wb-list-copy-gap);line-height:1.5; }
+.wb-vocabulary-copy strong { display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:1.125rem;line-height:1.3; }
+.wb-vocabulary-copy strong > span { min-width:0; }
+.wb-vocabulary-copy > span { display:block;overflow:visible;-webkit-line-clamp:unset;line-height:1.5; }
+.wb-vocabulary-copy small { font-size:.75rem;line-height:1.4;font-weight:400; }
+.wb-vocabulary-row:active { background:var(--wb-grey); }
+@media(max-width:360px) { .library-filter-tools .wb-segments .wb-button { padding-inline:12px; } }
+@media(prefers-reduced-motion:reduce) {
+ .wb-segment-indicator { transition-duration:0s!important; }
+ .wb-segment-indicator,.wb-select-menu-trigger,.wb-button[data-button-surface] > .wb-button-surface,.wb-vocabulary-row { transition:none; }
+ .wb-select-menu-options { animation-duration:.01ms; }
+ .wb-button[data-button-variant]:active:not(:disabled),.wb-button[data-button-surface]:active > .wb-button-surface,.wb-select-menu-trigger:active { transform:none; }
+}
+
+:is(.wb-button,.wb-select,.wb-select-menu,.wb-vocabulary-row) { -webkit-tap-highlight-color:transparent; }
+/* Keep anchored language menus stable: press their label, not the anchor box. */
+.language-trigger .wb-picker-value { transition:transform var(--wb-motion-press) var(--wb-ease-settle); }
+.language-trigger:active:not(:disabled) .wb-picker-value { transform:scale(var(--wb-press-scale)); }
+@media(prefers-reduced-motion:reduce) { .language-trigger .wb-picker-value { transition:none;transform:none!important; } }

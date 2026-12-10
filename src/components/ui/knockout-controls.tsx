@@ -4,6 +4,8 @@ import { useEffect } from "react";
 
 import { selectedControlSelector } from "./selection";
 
+const usesKnockout=(element:HTMLElement)=>!element.matches('.wb-nav-item,.calendar-day')&&!element.closest('.wb-segments,.wb-select-menu');
+
 // Rasterize the browser's laid-out label into an alpha mask. The original DOM
 // remains accessible and determines sizing; only the black surface is masked.
 function maskLabel(element: HTMLElement) {
@@ -83,7 +85,7 @@ export function KnockoutControls() {
     function update() {
       frame = 0;
       if (disposed) return;
-      const selected = new Set([...document.querySelectorAll<HTMLElement>(selectedControlSelector)].filter(element=>!element.matches('.wb-nav-item,.calendar-day')));
+      const selected = new Set([...document.querySelectorAll<HTMLElement>(selectedControlSelector)].filter(usesKnockout));
       for (const element of observed) {
         if (selected.has(element)) continue;
         element.classList.remove('wb-knockout');
@@ -105,7 +107,7 @@ export function KnockoutControls() {
       for (const record of records) {
         const element = record.target instanceof Element ? record.target : record.target.parentElement;
         const control = element?.closest<HTMLElement>(selectedControlSelector);
-        if (control) dirty.add(control);
+        if (control && usesKnockout(control)) dirty.add(control);
       }
       schedule();
     });
