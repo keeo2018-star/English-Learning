@@ -43,7 +43,7 @@ or overwrites user data.
 
 ## Readings and lookup
 
-- Exact Jisho/JMdict headword readings are checked for valid kana. Multiple
+- Exact Jisho/JMdict or fallback Jotoba/JMdict headword readings are checked for valid kana. Multiple
   conflicting readings are omitted instead of guessing the intended reading.
 - Curated Discover entries carry reviewed readings. Saved Add candidates persist
   their reading in existing learning_details. Public lexical readings are also
@@ -60,7 +60,7 @@ or overwrites user data.
   choose the input language where Chinese/Japanese spelling overlaps. Chinese
   inputs translate into Japanese, and explanations remain editable. Failed
   providers preserve manual saving and drafts. Upstream free-service quotas apply.
-- Jisho/JMdict definitions retain attribution and the EDRDG licence link. Translated
+- Jisho/JMdict and Jotoba/JMdict definitions retain attribution and the EDRDG licence link. Translated
   meanings are labelled as translation results, never dictionary quotations.
 
 ## Japanese Discover
@@ -110,3 +110,16 @@ lime style, and rerunning the long WebKit offline session with sufficient test
 time after CPU contention. Separate 320/375/390/430px checks verified that long
 Add forms scroll the entire Save action above navigation; screenshots capture
 settled states, rather than a half-complete Reveal animation.
+
+Production provider check found that Vercel's Jisho path returned 503 while the
+same public query worked from the Cloud proxy. A structured, documented Jotoba
+API fallback is therefore used after a bounded primary attempt; it accepts only
+exact written forms and unique kana readings. A final exact curated-reading
+fallback has no dictionary definitions, so it cannot falsely attribute editorial
+content to a dictionary. Provider provenance and upstream failure classification
+are retained in API metadata. Requests remain deduplicated and cached; no paid
+provider or client key is introduced.
+
+The provider follow-up passed typecheck, lint, build, all 228 unit cases, and the
+14 Japanese workflows again in each browser, including persistence of Jotoba
+reading provenance. No extra database dependency is needed for this fallback.

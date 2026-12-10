@@ -5,7 +5,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const word = (params.get('word') ?? '').normalize('NFC').trim();
     const language = params.get('language') ?? '';
-    if(language==='ja-JP'){try{const entry=await japaneseEntry(word);return Response.json({sections:entry?[{partOfSpeech:'',definitions:entry.definitions.map(d=>d.partOfSpeech+': '+d.definition)}]:[],source:'https://jisho.org/search/'+encodeURIComponent(word),credit:'Jisho / JMdict (EDRDG)'});}catch{return Response.json({message:'Japanese reference is unavailable.'},{status:503});}}
+    if(language==='ja-JP'){try{const entry=await japaneseEntry(word);if(entry?.source==='noted-curated')return Response.json({message:'Live Japanese dictionary reference is temporarily unavailable. The curated reading is kept.'},{status:503});return Response.json({sections:entry?[{partOfSpeech:'',definitions:entry.definitions.map(d=>d.partOfSpeech+': '+d.definition)}]:[],source:(entry?.source==='jotoba'?'https://jotoba.de/search/0/':'https://jisho.org/search/')+encodeURIComponent(word),credit:entry?.source==='jotoba'?'Jotoba / JMdict (EDRDG)':'Jisho / JMdict (EDRDG)'});}catch{return Response.json({message:'Japanese reference is unavailable.'},{status:503});}}
     if (!Object.hasOwn(languageCodes, language) || word.length > 100 ||
         !/^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} '\u2019-]*$/u.test(word)) {
         return Response.json({ sections: [] });

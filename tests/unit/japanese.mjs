@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {targetText,inputLanguage,parseCollections,japaneseReady} from '../../src/lib/collections.ts';
 import {parseJapaneseReading,kanaRomaji} from '../../src/lib/japanese.ts';
-import {parseJapaneseEntry} from '../../src/lib/japanese-dictionary.ts';
+import {parseJapaneseEntry,parseJotobaEntry,japaneseEntry} from '../../src/lib/japanese-dictionary.ts';
 import {collectionLookup} from '../../src/lib/collection-lookup.ts';
 import {parseTranslation} from '../../src/lib/translation-candidates.ts';
 import {parseConnections} from '../../src/lib/vocabulary-connections.ts';
@@ -43,4 +43,11 @@ test('Japanese Explore keeps JLPT guidance and validates target and explanation 
  const row={term:'念のため',learning_language:'ja-JP',content_type:'expression',short_meaning:'以防万一',semantic_category:'实用表达',example:'念のため、もう一度確認します。',example_translation:'以防万一，我再确认一次。'};
  const result=parseExplore({learning_language:'ja-JP',explanation_language:'zh-CN',items:[row],directions:['更礼貌的表达']},input);assert.equal(result.items[0].example,row.example);assert.equal(result.directions.length,1);
  assert.throws(()=>parseExplore({learning_language:'en',explanation_language:'zh-CN',items:[row],directions:[]},input),/does not match/);
+});
+
+test('Japanese readings fall back to documented exact Jotoba records, never partial matches or invented annotations',async()=>{
+ const words=[{reading:{kanji:'図書館',kana:'としょかん'},senses:[{glosses:['library'],pos:[{Noun:'Normal'}],language:'English'}]},{reading:{kanji:'図書',kana:'としょ'},senses:[]}];
+ const parsed=parseJotobaEntry({words},'図書館');assert.equal(parsed.reading.kana,'としょかん');assert.equal(parseJotobaEntry({words},'図'),undefined);
+ const calls=[];const result=await japaneseEntry('図書館',async(url,init)=>{calls.push(url);if(String(url).includes('jisho'))return new Response(null,{status:403});assert.equal(JSON.parse(init.body).query,'図書館');return Response.json({words});});assert.equal(result.reading.source,'jotoba');assert.equal(result.providerNote,'jisho_http_403');assert.equal(calls.length,2);
+ const curated=await japaneseEntry('本末転倒',async()=>new Response(null,{status:503}));assert.equal(curated.reading.source,'noted-curated');assert.deepEqual(curated.definitions,[]);
 });

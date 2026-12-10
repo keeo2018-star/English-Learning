@@ -1,8 +1,8 @@
 /** Readings are displayed only when supplied by an exact lexical match or curated entry. */
-export type JapaneseReading={text:string;kana:string;source:'jisho'|'noted-curated'};
+export type JapaneseReading={text:string;kana:string;source:'jisho'|'jotoba'|'noted-curated'};
 export function parseJapaneseReading(value:unknown,term:string):JapaneseReading|undefined{
  if(!value||typeof value!=='object')return;const row=value as Record<string,unknown>;
- if(row.text!==term||!['jisho','noted-curated'].includes(String(row.source))||typeof row.kana!=='string'||!/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(row.kana)||row.kana.length>160||!/^[-\p{Script=Hiragana}\p{Script=Katakana}ー・\s]+$/u.test(row.kana)||!row.kana.trim())return;
+ if(row.text!==term||!['jisho','jotoba','noted-curated'].includes(String(row.source))||typeof row.kana!=='string'||!/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(row.kana)||row.kana.length>160||!/^[-\p{Script=Hiragana}\p{Script=Katakana}ー・\s]+$/u.test(row.kana)||!row.kana.trim())return;
  return {text:term,kana:row.kana,source:row.source as JapaneseReading['source']};
 }
 export function kanaRomaji(kana:string){
