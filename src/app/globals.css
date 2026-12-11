@@ -59,6 +59,7 @@ button.secondary,
   border-color: currentColor;
 }
 button.text-button {
+  border: 0;
   background: transparent;
   color: inherit;
   border-color: currentColor;
@@ -908,8 +909,9 @@ summary:focus-visible {
 .library-metadata p { margin: 0 0 6px; font-weight: 500; }
 .library-metadata > span { color: #5b5b51; }
 .library-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.review-progress { display: flex; align-items: center; gap: 16px; margin: 16px auto; max-width: var(--wb-learning-width); font-size: 14px; }
-.review-progress progress { appearance: none; height: 5px; width: min(200px, 55%); border: 0; border-radius: 8px; overflow: hidden; background: #deded7; }
+.review-progress { display: flex; align-items: center; gap: 12px; margin: 12px auto; width: 100%; box-sizing: border-box; max-width: var(--wb-learning-width); font-size: 14px; }
+.review-progress > span { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.review-progress progress { flex: 1 1 0; min-width: 0; appearance: none; height: 5px; width: auto; border: 0; border-radius: 8px; overflow: hidden; background: #deded7; }
 .review-progress progress::-webkit-progress-bar { background: #deded7; }
 .review-progress progress::-webkit-progress-value { background: var(--noted-lime); }
 .review-progress progress::-moz-progress-bar { background: var(--noted-lime); }
@@ -1064,6 +1066,7 @@ button[data-rating-lock=true]:disabled { opacity: 1; }
 .language-option-copy { display:grid;gap:var(--wb-space-1);min-width:0;flex:1; }
 .language-menu button strong { font-size:16px;overflow-wrap:anywhere; }
 .language-menu button small { font-size:12px;line-height:1.4;overflow-wrap:anywhere; }
+.language-menu button:disabled { opacity:.5; cursor:not-allowed; }
 .language-menu button[aria-checked=true] { background:var(--wb-grey); }
 .language-menu button:focus-visible,.language-trigger:focus-visible { outline:2px solid var(--wb-black);outline-offset:-2px; }
 .library-back { display:inline-flex;align-items:center;min-height:44px;font-size:14px;width:fit-content; }

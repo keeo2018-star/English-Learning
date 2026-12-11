@@ -7,14 +7,14 @@ import {Icon} from './icon';
 import {LanguageMark} from './language-mark';
 import {languageIdentity} from '@/lib/language-colors';
 
-export type LanguageOption = { id:string; label:string; language?:string; description?:string };
+export type LanguageOption = { id:string; label:string; language?:string; description?:string; disabled?:boolean };
 
 export function LanguagePicker({options,value,onSelect,label,disabled=false,align='end', plain=false, compact=false, displayValue}:{
   options:LanguageOption[]; value:string; onSelect:(id:string)=>void; label:string; disabled?:boolean; align?:'start'|'end'; plain?:boolean; compact?:boolean; displayValue?:string;
 }) {
   const modality=useInputModality();
   const selected=options.find(option=>option.id===value);
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(false),[present,setPresent]=useState(false);
   const container=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement>(null);
   const anchor=useRef<{left:number;top:number;width:number;height:number}|null>(null);
   const firstFocus=useRef<'active'|'first'|'last'>('active');
@@ -23,6 +23,7 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
   function position(){
     const button=trigger.current;
     if(!button)return;
+    setPresent(true);
     const host=button.closest('dialog')||document.body;
     const rect=button.getBoundingClientRect(),viewport=window.visualViewport;
     anchor.current={left:rect.left,top:rect.top,width:rect.width,height:rect.height};
@@ -36,10 +37,10 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
       maxHeight:Math.max(60,Math.min(280,(opensUp?above:below)-12))}});
   }
   function close(restore=false){setOpen(false);if(restore)trigger.current?.focus({preventScroll:true});}
-  const items=()=>Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')??[]);
+  const items=()=>Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]:not(:disabled)')??[]);
   useLayoutEffect(()=>{
     if(!open)return;
-    const buttons=Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')??[]);
+    const buttons=Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]:not(:disabled)')??[]);
     const option=firstFocus.current==='first'?buttons[0]:firstFocus.current==='last'?buttons.at(-1):buttons.find(button=>button.getAttribute('aria-checked')==='true')??buttons[0];
     option?.focus({preventScroll:true});
   },[open]);
@@ -62,7 +63,14 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
     window.addEventListener('resize',dismissOnResize);
     return()=>{document.removeEventListener('pointerdown',dismiss);window.removeEventListener('resize',dismissOnResize);window.removeEventListener('scroll',dismissOnResize,true);};
   },[open]);
-  const optionsMenu=    <div id={id} ref={menu} style={placement?.style} className="language-menu" data-input-modality={modality} role="menu" aria-label={plain?label:label==='Calendar language'?'Calendar languages':'Learning Collections'} onKeyDown={event=>{
+  useEffect(()=>{
+    if(open||!present)return;
+    const element=menu.current;if(!element)return;
+    let cancelled=false;
+    Promise.all(element.getAnimations().map(animation=>animation.finished.catch(()=>{}))).then(()=>{if(!cancelled)setPresent(false);});
+    return()=>{cancelled=true;};
+  },[open,present]);
+  const optionsMenu=    <div data-closing={!open||undefined} aria-hidden={!open} inert={!open} id={id} ref={menu} style={placement?.style} className="language-menu" data-input-modality={modality} role="menu" aria-label={plain?label:label==='Calendar language'?'Calendar languages':'Learning Collections'} onKeyDown={event=>{
       const buttons=items(),index=buttons.indexOf(document.activeElement as HTMLButtonElement);
       if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);}
       else if(event.key==='Tab')close(true);
@@ -73,8 +81,9 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
       }
     }}>
       {options.map((option,index)=><button type="button" key={option.id} tabIndex={-1} role="menuitemradio" aria-label={option.label}
+        disabled={option.disabled} aria-disabled={option.disabled||undefined}
         aria-describedby={option.description?`${id}-option-${index}`:undefined} aria-checked={option.id===value}
-        onClick={()=>{onSelect(option.id);close(true);}}>
+        onClick={()=>{if(!option.disabled){onSelect(option.id);close(true);}}}>
         {(!plain||option.language)&&<LanguageMark language={option.language||''} dot/>}
         <span className="language-option-copy"><strong>{option.label}</strong>
           {option.description&&<small id={`${id}-option-${index}`}>{option.description}</small>}</span>
@@ -93,6 +102,6 @@ export function LanguagePicker({options,value,onSelect,label,disabled=false,alig
       }}>
       <span className="wb-picker-value"><span id={`${id}-value`}>{displayValue||selected?.label||'All languages'}</span><Icon name="chevronDown" size={16}/></span>
     </button>
-    {open&&(placement?createPortal(optionsMenu,placement.host):optionsMenu)}
+    {present&&(placement?createPortal(optionsMenu,placement.host):optionsMenu)}
   </div>;
 }

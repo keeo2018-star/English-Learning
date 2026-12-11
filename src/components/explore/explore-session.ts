@@ -11,7 +11,7 @@ export function readExplore(scope:string,input:Pick<ExploreInput,'target'|'expla
   const topic=exploreText(raw.topic,600),followup=exploreText(raw.followup,300);
   if(!Array.isArray(raw.followups)||raw.followups.length>6||!Array.isArray(raw.batches)||raw.batches.length>7)throw Error();
   const followups=raw.followups.map((s:unknown)=>exploreText(s,300)),exclude:string[]=[];
-  const batches=raw.batches.map((batch:{label:unknown;result:unknown})=>{const result=parseExplore(batch.result,{...input,topic,followups,exclude});exclude.push(...result.items.map(x=>x.term));return {label:exploreText(batch.label,600),result};});
+  const batches=raw.batches.map((batch:{label:unknown;result:unknown},index:number)=>{const result=parseExplore(batch.result,{...input,topic,followups:followups.slice(0,index),exclude});exclude.push(...result.items.map(x=>x.term));return {label:exploreText(batch.label,600),result};});
   const keys=new Set(exclude.map(exploreKey)),expanded=Array.isArray(raw.expanded)?raw.expanded.filter((s:unknown)=>typeof s==='string'&&keys.has(s)):[];
   const edits:Record<string,ExploreTerm>={};
   // Stored editing drafts may be incomplete. They are validated again before saving.

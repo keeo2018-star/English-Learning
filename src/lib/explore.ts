@@ -25,7 +25,7 @@ export function exploreText(value:unknown,max:number):string{
 }
 export function exploreRequest(body:Record<string,unknown>,context:{target_language:TargetLanguage;explanation_language:'en'|'zh-CN';proficiency_level:string}):ExploreInput{
  const topic=exploreText(body.topic,600);if(!topic)throw Error('Describe what you would like to learn.');
- if(!Array.isArray(body.followups)||body.followups.length>6||!Array.isArray(body.exclude)||body.exclude.length>80)throw Error('Start a new topic to keep exploring.');
+ if(!Array.isArray(body.followups)||body.followups.length>6||!Array.isArray(body.exclude)||body.exclude.length>160)throw Error('Start a new topic to keep exploring.');
  const followups=body.followups.map(value=>exploreText(value,300)).filter(Boolean),exclude=[...new Set(body.exclude.map(value=>exploreText(value,120)).filter(Boolean))];
  if(!Object.hasOwn(learningLanguages,context.target_language)||!['en','zh-CN'].includes(context.explanation_language))throw Error('This Collection is unavailable.');
  return {topic,followups,exclude,target:context.target_language,explanation:context.explanation_language,level:/^(A[12]|B[12]|C[12]|N[1-5]|beginner|intermediate|advanced)$/.test(context.proficiency_level)?context.proficiency_level:'unspecified'};

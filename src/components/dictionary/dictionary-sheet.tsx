@@ -1,4 +1,5 @@
 "use client";
+import {frenchMetadataUrl} from '@/lib/french-pronunciation';
 import {JapaneseReadingText} from '@/components/ui/japanese-reading';
 import {useConnections} from './use-connections';
 import {QuickTranslationProvider,QuickTranslationScope,QuickTranslationAction,useQuickTranslation,type QuickScope} from '@/components/quick-translation/quick-translation';
@@ -172,7 +173,7 @@ function DictionarySheet({returnFocus,searchOnly=false, dialogId, word:rootWord,
  {!trail.length&&<VisibleReferenceExample.Provider value={setVisibleExample}><div className={styles.savedDetails} data-saved-example>{details}</div></VisibleReferenceExample.Provider>}
  {closeAlert&&blockClose&&<p role="alert">Save or cancel your entry edit before closing.</p>}
  <DictionaryReferenceContent key={word} result={result&&collection?.explanation_language==='en'?{...result,chinese:[],examples:result.examples.map(example=>({...example,translation:''}))}:result} word={word} exploration={exploration} savedMeaning={meaning} savedExample={!trail.length?example:undefined} visibleExample={visibleExample}/>
- {collection&&!englishReference&&<ReferenceSection label="Definitions / Other meanings" lazy><CollectionReference key={collection.target_language + ":" + word} word={word} language={collection.target_language}/></ReferenceSection>}
+ {collection&&!englishReference&&<ReferenceSection label="Definitions / Other meanings" lazy><CollectionReference key={collection.target_language + ":" + word} word={word} language={collection.target_language}/>{collection.target_language==='fr'&&frenchMetadataUrl(word)&&<p className={styles.credit}><a href={frenchMetadataUrl(word)!.replace(/\.jsonl$/,'.html')} target="_blank" rel="noreferrer">French recordings · Wiktionary / Wikimedia Commons</a></p>}</ReferenceSection>}
  {!trail.length&&issues.length>0&&<ReferenceSection label="Check saved learning content"><p className="wb-supporting">Your original content is unchanged. Review the intended meaning and edit only if needed.</p><ul>{issues.map(issue=><li key={issue}>{issue}</li>)}</ul>{onSaveMeaning&&<button type="button" className="text-button" onClick={beginEditing}>Choose my meaning</button>}</ReferenceSection>}
  {englishReference&&<>
  <ReferenceSection label="Real-world examples" lazy unmountOnClose><VideoContextSection key={"video:"+word} word={word} /></ReferenceSection>

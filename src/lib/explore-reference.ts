@@ -1,5 +1,6 @@
+import {frenchNumber,numberMeaning} from './french-numbers';
 import type {ExploreInput,ExploreResult} from './explore';
-export type ExploreReference='western-zodiac-12'|'calendar-months-12'|'week-days-7';
+export type ExploreReference='western-zodiac-12'|'calendar-months-12'|'week-days-7'|'french-numbers-1-100';
 type Names=Record<ExploreInput['target'],string[]>;
 // Curated finite membership, independent of model counts or generated traits.
 const signs:Names={
@@ -26,7 +27,15 @@ const days:Names={
 export function completeExploreSet(input:ExploreInput):ExploreResult|undefined{
  const text=[input.topic,...input.followups].join(' ').normalize('NFKC');
  const request=(input.followups.at(-1)||input.topic).normalize('NFKC');
- const complete=/十二|七天|一周|全部|完整|所有|\b(?:12|7|twelve|seven|all|complete|douze|doce|sept|siete|todos|tous)\b/i.test(request);
+ // A requested finite series bypasses model truncation and quota entirely.
+ if(input.target==='fr'&&/numbers?|nombres?|chiffres?|数字|數字/i.test(request)&&/(?:\b1\s*(?:to|through|[-–—~]|到|至)\s*100\b|一到一百|one to (?:one )?hundred)/i.test(request)){
+  const id='french-numbers-1-100' as const,source='https://www.academie-francaise.fr/questions-de-langue';
+  return {learning_language:input.target,explanation_language:input.explanation,complete_set:{id,expected:100,count:100,source},
+   items:Array.from({length:100},(_,index)=>{const n=index+1,start=Math.floor(index/20)*20+1;return {term:frenchNumber(n),learning_language:input.target,content_type:frenchNumber(n).includes(' ')?'expression' as const:'word' as const,short_meaning:`${n} · ${numberMeaning(n,input.explanation)}`,part_of_speech:input.explanation==='zh-CN'?'数词':'numeral',semantic_category:`${start}–${start+19}`,reference:id};}),
+   directions:input.explanation==='zh-CN'?['在日常对话中使用数字','法语价格和时间的自然表达']:['Using numbers in everyday conversation','Natural expressions for prices and times']};
+ }
+ const implicit=/^(?:(?:the|french|english|spanish|chinese) )?(?:days of (?:the )?week|months of (?:the )?year|jours de la semaine|meses del año|月份|星期)$/i.test(request.trim());
+ const complete=implicit||/十二|七天|一周|全部|完整|所有|\b(?:12|7|twelve|seven|all|complete|douze|doce|sept|siete|todos|tous)\b/i.test(request);
  if(!complete)return;
  const subject=/星座|zodiac|zodiaque|zod[ií]aco|signes? astrologiques?|\bmonths?\b|月份|\bmois\b|\bmeses\b|days of (?:the )?week|星期|一周|jours de la semaine|d[ií]as de la semana/i.test(request)?request:text;
  let names:Names,id:ExploreReference,source:string,label:string;

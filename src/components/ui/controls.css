@@ -105,7 +105,8 @@
 .wb-select-menu-trigger:active:not(:disabled) { transform:scale(var(--wb-press-scale)); }
 .wb-select-menu-options { position:absolute;z-index:25;inset-inline-end:0;top:calc(100% + 6px);width:max-content;min-width:100%;max-width:calc(100vw - 40px);max-height:min(240px,50dvh);overflow-y:auto;overscroll-behavior:contain;padding:var(--wb-menu-padding);border:var(--wb-control-border);border-radius:var(--wb-radius-small);background:var(--wb-offwhite);color:var(--wb-black);animation:wb-menu-open var(--wb-motion-menu) var(--wb-ease-settle) both;--wb-menu-offset:-5px; }
 .wb-select-menu[data-above] .wb-select-menu-options { top:auto;bottom:calc(100% + 6px);--wb-menu-offset:5px; }
-.wb-select-menu-options[data-closing] { pointer-events:none;animation-name:wb-menu-close; }
+.language-menu { animation:wb-menu-open var(--wb-motion-menu) var(--wb-ease-settle) both;--wb-menu-offset:-5px; }
+.language-menu[data-closing],.wb-select-menu-options[data-closing] { pointer-events:none;animation-name:wb-menu-close; }
 .wb-select-menu .wb-select-menu-option { display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 10px;border:0;border-radius:var(--wb-radius-small);background:transparent;color:inherit;font-size:.8125rem;line-height:1.4;cursor:pointer;mix-blend-mode:normal; }
 .wb-select-menu .wb-select-menu-option[data-active] { background:var(--wb-grey); }
 @keyframes wb-menu-open { from{opacity:0;transform:translateY(var(--wb-menu-offset));} to{opacity:1;transform:none;} }
@@ -132,7 +133,7 @@
 @media(prefers-reduced-motion:reduce) {
  .wb-segment-indicator { transition-duration:0s!important; }
  .wb-segment-indicator,.wb-select-menu-trigger,.wb-button[data-button-surface] > .wb-button-surface,.wb-vocabulary-row { transition:none; }
- .wb-select-menu-options { animation-duration:.01ms; }
+ .wb-select-menu-options,.language-menu { animation:none; }
  .wb-button[data-button-variant]:active:not(:disabled),.wb-button[data-button-surface]:active:not(:disabled) > .wb-button-surface,.wb-select-menu-trigger:active { transform:none; }
 }
 

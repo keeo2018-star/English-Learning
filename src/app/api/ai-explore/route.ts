@@ -30,13 +30,13 @@ export async function POST(request:Request){
   const reservation=await c.rpc('noted_ai_reserve',{p_hash:hash});if(reservation.error)throw Error('AI quota unavailable');
   const state=reservation.data;
   if(state?.status==='cached')return Response.json({result:parseExplore(state.payload,input),cached:true},{headers});
-  if(state?.status!=='reserved')return Response.json({reason:state?.status==='pending'?'pending':'quota',message:state?.status==='pending'?'This exploration is already being prepared. Retry shortly.':'AI request limit reached. Your exploration is kept. Try again later.'},{status:state?.status==='pending'?202:429,headers});
+  if(state?.status!=='reserved')return Response.json({reason:state?.status==='pending'?'pending':'quota',message:state?.status==='pending'?'This exploration is already being prepared. Retry shortly.':'AI limit reached. Your exploration is kept. Retry later; the server did not report a reset time.'},{status:state?.status==='pending'?202:429,headers});
   lease=state.lease;const result=await generateExplore(input,fetch,deadline),saved=await c.rpc('noted_ai_finish',{p_hash:hash,p_lease:lease,p_payload:result});
   if(saved.error||saved.data!==true)throw Error('Could not cache exploration');
   return Response.json({result},{headers});
  }catch(error){
   if(c&&hash&&lease)await c.rpc('noted_ai_fail',{p_hash:hash,p_lease:lease}).then(()=>{},()=>{});
   const reason=error instanceof EnrichmentUnavailable?error.category:'request';
-  return Response.json({reason,message:reason==='quota'?'Gemini has reached its request limit. Your exploration is kept. Try again later.':reason==='timeout'?'Exploration timed out. Your draft is kept. Retry when ready.':'AI exploration is temporarily unavailable. Your draft is kept.'},{status:reason==='quota'?429:503,headers});
+  return Response.json({reason:reason==='quota'?'provider_quota':reason,message:reason==='quota'?'Gemini has reached its request limit. Your exploration is kept. Try again later.':reason==='timeout'?'Exploration timed out. Your draft is kept. Retry when ready.':'AI exploration is temporarily unavailable. Your draft is kept.'},{status:reason==='quota'?429:503,headers});
  }
 }

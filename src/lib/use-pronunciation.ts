@@ -61,5 +61,5 @@ export function usePronunciation({ text, accent = 'UK', recording, automatic = f
     if (element.parentElement) observer.observe(element.parentElement);
     return () => observer.disconnect();
   }, [recording]);
-  return { audio, play, stop, status, available: available && /[\p{Script=Latin}\p{Script=Han}]/u.test(language==='en'?englishText(text):text) };
+  return { audio, play, stop, status, available: available && /[\p{Script=Latin}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(language==='en'?englishText(text):text) };
 }

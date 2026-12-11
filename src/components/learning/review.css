@@ -25,6 +25,14 @@
 .wb-review-action-area .review-ratings { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
 .wb-review-action-area .wb-button { min-height:48px; }
 .wb-review-study:focus-visible { outline:2px solid currentColor;outline-offset:-4px; }
+/* Compact Safari/PWA reading height without moving the action region. */
+@media(max-height:720px){
+ .wb-review-front { gap:12px; }
+ .wb-review-study { padding-block-end:16px; }
+ .wb-review-answer > p { margin-block-start:16px; }
+ .wb-review-answer > figure { margin-block-start:20px; }
+ .wb-review-answer .wb-review-reference-tools { margin-block-start:12px; }
+}
 @media(max-height:650px){ .wb-review-study { padding-inline:20px; } .wb-review-action-area { padding:12px 20px 16px; } }
 @media(prefers-reduced-motion:no-preference){ .wb-review-stage { animation:wb-state-enter 200ms var(--wb-ease-settle) both; } .wb-review-action-area > * { animation:wb-state-enter 200ms var(--wb-ease-settle) both; } }
 

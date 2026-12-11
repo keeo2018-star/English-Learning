@@ -7,10 +7,10 @@ export async function requestExplore(collectionId:string,input:import('./explore
  if(!response.ok||!data.result)throw responseError(response.status,data.message,data.reason);
  const {parseExplore}=await import('./explore');return parseExplore(data.result,input);
 }
-export type AiStatus={available:boolean;message?:string;reason?:'configuration'|'quota'|'request'|'pending'|'empty'};
+export type AiStatus={available:boolean;message?:string;reason?:'configuration'|'quota'|'request'|'pending'|'empty'|'provider_quota'|'cooldown'|'minute_limit'|'daily_limit'};
 export async function aiStatus():Promise<AiStatus>{try{const response=await fetch('/api/ai-dictionary',{headers:await headers(),signal:AbortSignal.timeout(8000)});const data=await response.json();return {...data,available:response.ok&&data.available===true,reason:data.available?undefined:response.status===429?'quota':data.reason||'configuration'};}catch{return{available:false,reason:'request',message:'AI status could not be checked. Try again.'};}}
 export class AiRequestError extends Error {constructor(message:string,public reason:NonNullable<AiStatus['reason']>){super(message);}}
-function responseError(status:number,message?:string,reason?:string){return new AiRequestError(status===429?'AI request limit reached. Try again later.':status===202?'This request is already being prepared. Try again shortly.':message||'AI request failed. Your text is unchanged.',status===429?'quota':status===202?'pending':reason==='empty'?'empty':reason==='configuration'?'configuration':'request');}
+function responseError(status:number,message?:string,reason?:string){return new AiRequestError(status===429?(message||'AI request limit reached. Try again later.'):status===202?'This request is already being prepared. Try again shortly.':message||'AI request failed. Your text is unchanged.',status===429?(['provider_quota','cooldown','minute_limit','daily_limit'].includes(reason||'')?reason as NonNullable<AiStatus['reason']>:'quota'):status===202?'pending':reason==='empty'?'empty':reason==='configuration'?'configuration':'request');}
 const enrichmentCache=new Map<string,import('./dictionary-enrichment').DictionaryEnrichment>();
 async function locallyCachedEnrichment(input:import('./dictionary-enrichment').EnrichmentInput){const h=await headers();return enrichmentCache.get(JSON.stringify([h.Authorization||'signed-out',input]))||null;}
 

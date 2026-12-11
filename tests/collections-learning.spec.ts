@@ -67,8 +67,8 @@ test('Profile settings persist independently and ordering stays separate from pr
  const f=await setup(page,{one:true});
  await page.goto('/auth');
  await page.getByRole('button',{name:'Add a language',exact:true}).click();
- await page.getByLabel('Language to learn',{exact:true}).selectOption('fr');
- await page.getByLabel('Approximate level',{exact:true}).selectOption('A1');
+ await page.getByRole('button',{name:'Language to learn',exact:true}).click();await page.getByRole('menuitemradio',{name:'French',exact:true}).click();
+ await page.getByRole('button',{name:'Approximate level',exact:true}).click();await page.getByRole('menuitemradio',{name:'A1',exact:true}).click();
  await page.getByRole('button',{name:'Add French',exact:true}).click();
  const french=page.getByRole('button',{name:'Settings for French'});
  await expect(french).toContainText('A1');
@@ -238,7 +238,7 @@ test('the shared scrollport keeps Home navigation and the end of Profile clear a
  await page.getByRole('button',{name:'Add a language'}).click();
  const sheet=page.getByRole('dialog',{name:'Add a language'});
  await expect(sheet).toBeVisible();
- await expect(sheet.getByRole('combobox')).toHaveCount(3);
+ await expect(sheet.getByRole('combobox')).toHaveCount(0);await expect(sheet.getByRole('button',{name:'Open French settings',exact:true})).toBeVisible();
  await page.screenshot({path:'/tmp/noted-round03-after/add-language.png'});
  await page.keyboard.press('Escape');
  await expect(sheet).toHaveCount(0);

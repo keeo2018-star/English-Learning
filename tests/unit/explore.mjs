@@ -17,7 +17,7 @@ test('Explore validates bounded multilingual intent without accepting client-sup
  assert.equal(input.target,'en');assert.equal(input.level,'B2');
  const parsed=exploreRequest({topic:'How to politely disagree',followups:['More casual expressions'],exclude:['I see your point, but…'],target:'es',level:'C2',library:['PRIVATE']},context);
  assert.equal(parsed.target,'en');assert.equal(parsed.level,'B2');assert.equal(parsed.library,undefined);
- for(const patch of [{topic:''},{topic:'x'.repeat(601)},{topic:'<script>'},{followups:Array(7).fill('x')},{exclude:Array(81).fill('x')},{exclude:['x'.repeat(121)]}])assert.throws(()=>exploreRequest({topic:'a topic',followups:[],exclude:[],...patch},context));
+ for(const patch of [{topic:''},{topic:'x'.repeat(601)},{topic:'<script>'},{followups:Array(7).fill('x')},{exclude:Array(161).fill('x')},{exclude:['x'.repeat(121)]}])assert.throws(()=>exploreRequest({topic:'a topic',followups:[],exclude:[],...patch},context));
 });
 test('Explore recommendations preserve casing, semantic grouping, correct type and paired example translations',()=>{
  const result=parseExplore(output,input);assert.equal(result.items[0].term,'zodiac sign');assert.equal(result.items[0].example_translation,'你是什么星座？');

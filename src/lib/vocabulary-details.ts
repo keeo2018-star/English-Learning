@@ -37,7 +37,7 @@ export function vocabularyDetails(value: unknown, example: string, target: Targe
   if (raw.explanationLanguage === 'en' || raw.explanationLanguage === 'zh-CN') details.explanationLanguage = raw.explanationLanguage;
   if (raw.source === 'ai' || raw.source === 'translation' || raw.source === 'dictionary' || raw.source === 'reference') details.source = raw.source;
   if (example && (raw.exampleSource === 'ai' || raw.exampleSource === 'dictionary' || raw.exampleSource === 'personal')) details.exampleSource = raw.exampleSource;
-  if (raw.reference === 'noted-japanese-v1' || raw.reference === 'cc-cedict' || raw.reference === 'western-zodiac-12' || raw.reference === 'calendar-months-12' || raw.reference === 'week-days-7') details.reference = raw.reference;
+  if (raw.reference === 'noted-japanese-v1' || raw.reference === 'cc-cedict' || raw.reference === 'western-zodiac-12' || raw.reference === 'calendar-months-12' || raw.reference === 'week-days-7' || raw.reference === 'french-numbers-1-100') details.reference = raw.reference;
   if (raw.expressionType === 'word' || raw.expressionType === 'phrase' || raw.expressionType === 'sentence') details.expressionType = raw.expressionType;
   if (example && typeof raw.highlight === 'string' && raw.highlight.length <= 120 &&
       highlightParts(example, raw.highlight, { exact: true, language: target }).some(part => part.highlighted)) {

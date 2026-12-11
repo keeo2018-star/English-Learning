@@ -40,6 +40,9 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
   const savingOrder = useRef(false);
   const [dropTarget, setDropTarget] = useState<number | null>(null);
   const [target, setTarget] = useState<TargetLanguage>('fr');
+  const [explanation,setExplanation]=useState('zh-CN'),[level,setLevel]=useState('beginner');
+  const added=new Set<string>(state.collections.map(item=>item.target_language));
+  const available=(Object.keys(learningLanguages) as TargetLanguage[]).filter(code=>!added.has(code)&&(code!=='ja-JP'||state.japaneseReady));
   const row = state.collections.find(item => item.id === panel);
   const dismissNotice = useCallback(() => setNotice(''), []);
   const close = () => { setConfirmRemove(false); setPanel(null); setError(''); setNotice(''); };
@@ -63,6 +66,7 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || busy) return;
+    if(added.has(target)){setError('This language is already in My Languages. Open its settings below.');return;}
     if(target==='ja-JP'&&!state.japaneseReady){setError('Japanese needs verified database setup before it can be added.');return;}
     const fields = new FormData(event.currentTarget);
     setBusy(true); setError(''); setNotice('');
@@ -205,20 +209,31 @@ export function MyLanguages({ owner, state }: { owner: string; state: ReturnType
       })}
     </ul>
     {state.enabled && <button type="button" className="text-button" disabled={busy} aria-haspopup="dialog"
-      onClick={event => { opener.current=event.currentTarget; setError(''); setTarget('fr'); setPanel('add'); }}><Icon name="add" size={16}/> Add a language</button>}
+      onClick={event => { opener.current=event.currentTarget; setError(''); setTarget(available[0]||'fr'); setExplanation('zh-CN'); setLevel(available[0]==='ja-JP'?'N5':'beginner'); setPanel('add'); }}><Icon name="add" size={16}/> Add a language</button>}
 
     {panel === 'add' && <Sheet title="Add a language" busy={busy} onClose={close} returnFocus={opener}>
       <form className="language-sheet-fields wb-language-settings" onSubmit={create}>
-        <label>Language to learn<Select aria-label="Language to learn" value={target} disabled={busy}
-          onChange={event => setTarget(event.target.value as TargetLanguage)}>
-          {Object.entries(learningLanguages).map(([code, lang]) => <option key={code} value={code} disabled={code==='ja-JP'&&!state.japaneseReady}>{lang.label}{code==='ja-JP'&&!state.japaneseReady?' · setup required':''}</option>)}
-        </Select></label>
-        <label>Explanation language<Select aria-label="Explanation language" name="explanation" defaultValue="zh-CN" disabled={busy}>
-          <option value="zh-CN">Chinese</option><option value="en">English</option>
-        </Select></label>
-        <label>Approximate level<Select aria-label="Approximate level" key={target} name="level" defaultValue={target==='ja-JP'?'N5':'beginner'} disabled={busy}>{levelOptions(target)}</Select></label>
+        {available.length>0?<>
+        <div className="wb-setting-field">Language to learn
+          <LanguagePicker plain align="start" label="Language to learn" value={target} disabled={busy}
+            options={Object.entries(learningLanguages).map(([code,lang])=>({id:code,label:lang.label,language:code,disabled:added.has(code)||(code==='ja-JP'&&!state.japaneseReady),description:added.has(code)?'Already added':code==='ja-JP'&&!state.japaneseReady?'Setup required':undefined}))}
+            onSelect={value=>{setTarget(value as TargetLanguage);setLevel(value==='ja-JP'?'N5':'beginner');}}/>
+        </div>
+        <div className="wb-setting-field">Explanation language
+          <LanguagePicker plain align="start" label="Explanation language" value={explanation} disabled={busy}
+            options={[{id:'zh-CN',label:'Chinese'},{id:'en',label:'English'}]} onSelect={setExplanation}/>
+          <input type="hidden" name="explanation" value={explanation}/>
+        </div>
+        <div className="wb-setting-field">Approximate level
+          <LanguagePicker plain align="start" label="Approximate level" value={level} disabled={busy}
+            options={levelOptions(target).map(option=>({id:String(option.props.value),label:String(option.props.children)}))} onSelect={setLevel}/>
+          <input type="hidden" name="level" value={level}/>
+        </div>
+        </>:<p>All available languages are already in My Languages.</p>}
+        {!state.japaneseReady&&<small className="wb-supporting">Japanese is not available yet.</small>}
+        {state.collections.length>0&&<div className="wb-setting-field"><span>Already added</span>{state.collections.map(item=><button key={item.id} type="button" className="text-button" disabled={busy} aria-label={`Open ${learningLanguages[item.target_language].label} settings`} onClick={()=>{setError('');setPanel(item.id);}}>{learningLanguages[item.target_language].label}<Icon name="chevronRight" size={16}/></button>)}</div>}
         {error && <p role="alert">{error}</p>}
-        <Button type="submit" disabled={busy}>{busy ? 'Adding…' : `Add ${learningLanguages[target].label}`}</Button>
+        {available.length>0&&<Button type="submit" disabled={busy||added.has(target)}>{busy ? 'Adding…' : `Add ${learningLanguages[target].label}`}</Button>}
         <Button variant="secondary" disabled={busy} onClick={close}>Cancel</Button>
       </form>
     </Sheet>}

@@ -1,3 +1,4 @@
+import {frenchHeadword} from './french-pronunciation';
 import {learningLanguages,type TargetLanguage} from './collections';
 import {dictionaryPayload} from './dictionary-client';
 import { audioSource } from './audio-source';
@@ -67,7 +68,8 @@ function recordingFile(source: string,timeout=14000): Promise<string | undefined
   if (existing) return existing;
   const pending = (async () => {
     try {
-      const response = await fetch('/api/pronunciation?' + new URLSearchParams({ source }), { cache: 'force-cache', signal: AbortSignal.timeout(timeout) });
+      const endpoint=source.startsWith('/api/pronunciation?language=fr&')?source:'/api/pronunciation?' + new URLSearchParams({ source });
+      const response = await fetch(endpoint, { cache: 'force-cache', signal: AbortSignal.timeout(timeout) });
       if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) return;
       const blob = await response.blob();
       if (!blob.size || blob.size > 2 * 1024 * 1024) return;
@@ -91,8 +93,9 @@ function discardRecording(source: string) {
   void pending.then(url => { if (url) { retiredFiles.add(url); releaseRecordingFiles(); } });
 }
 export async function preloadPronunciation(text: string, accent: Accent = 'UK',language:TargetLanguage='en') {
-  if(language!=='en')return;
   if (typeof window === 'undefined') return;
+  if(language==='fr'){const word=frenchHeadword(text);if(word)await recordingFile('/api/pronunciation?'+new URLSearchParams({language:'fr',word}),10000);return;}
+  if(language!=='en')return;
   const key = normalizedKey(text);
   const known = cache.get(key);
   const metadata = known && known.expires > Date.now() ? resolved.get(key) : storedPronunciations(key);
@@ -258,7 +261,11 @@ async function speak(request: Request, text: string, accent: Accent,language:Tar
   };
   const changed=()=>{if(!active(request)||permissionBlocked||started||attempts>=2)return;if(synth.speaking)return;const candidate=nextVoice();if(candidate)launch(candidate);};
   synth.addEventListener('voiceschanged',changed);request.cleanups.push(()=>{clearTimeout(timer);synth.removeEventListener('voiceschanged',changed);});
-  launch(choose(voiceCatalog()));
+  const catalog=voiceCatalog(),chosen=choose(catalog);
+  // A known catalog containing only another language must never silently use
+  // its default voice. Allow delayed iOS voice loading, then expose retry.
+  if(language!=='en'&&catalog.length&&!chosen){timer=setTimeout(()=>{if(!active(request)||attempts)return;const loaded=nextVoice();if(loaded)launch(loaded);else finish(request,'error');},1800);}
+  else launch(chosen);
 }
 export async function pronounce({ owner, text, accent = 'UK', recording, audio, report, automatic = false,language='en' }: {
   owner: symbol; text: string; accent?: Accent; recording?: string | null;language?:TargetLanguage;
@@ -267,22 +274,30 @@ export async function pronounce({ owner, text, accent = 'UK', recording, audio, 
   pauseContextVideos();
   stopPronunciation();
   const title = language==='en'?englishText(text):text.normalize('NFKC').trim();
-  if (!/[\p{Script=Latin}\p{Script=Han}]/u.test(title)) return;
+  if (!/[\p{Script=Latin}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(title)) return;
   const request: Request = { owner, audio, report, automatic,cleanups: [] };
   current = request;
   report('loading');
-  if(language!=='en'){await speak(request,title,accent,language);return;}
-  let source = completeRecording(recording,title);
+  if(language!=='en'&&language!=='fr'){await speak(request,title,accent,language);return;}
+  const french=language==='fr',word=french?frenchHeadword(title):undefined;
+  let source = french?(word?'/api/pronunciation?'+new URLSearchParams({language:'fr',word}):undefined):completeRecording(recording,title);
   let candidate=false;
-  if (!source) {
+  if (!source&&!french) {
     const key = normalizedKey(title);
     const stored = cache.get(key);
     const items = stored && stored.expires > Date.now() ? resolved.get(key) : undefined;
     source = preferredRecording(items ?? await getPronunciations(title), accent);
   }
   if (!active(request)) return;
-  if(!source){source=officialRecording(title,accent);candidate=!!source;}
-  if(!source||(candidate&&(unavailableCandidates.get(source)||0)>Date.now())){await speak(request,title,accent);return;}
+  if(!source&&!french){source=officialRecording(title,accent);candidate=!!source;}
+  if(french)candidate=!!source;
+  // Keep manual French speech inside the trusted tap if a recording is still
+  // warming. Ready native recordings remain preferred; do not await a failing
+  // network provider and lose iOS speech activation when a French voice exists.
+  if(french&&source&&!automatic&&!readyFiles.has(source)&&speechSupported()&&voiceCatalog().some(voice=>/^fr(?:-|$)/i.test(voice.lang.replaceAll('_','-')))){
+    void recordingFile(source,10000);await speak(request,title,accent,language);return;
+  }
+  if(!source||(candidate&&(unavailableCandidates.get(source)||0)>Date.now())){await speak(request,title,accent,language);return;}
   // Reuse one review player across cards: iOS grants playback to media elements,
   // not to every newly-created preloader. Upcoming recordings warm the HTTP cache.
   const sharedReview = recording === undefined || candidate;
@@ -291,8 +306,8 @@ export async function pronounce({ owner, text, accent = 'UK', recording, audio, 
   if (sharedReview && unlocking) await unlocking;
   if (!active(request)) return;
   const prepared=readyFiles.get(source);
-  const playableSource=prepared||(sharedReview||candidate?await recordingFile(source,candidate?6000:14000):source)||(!candidate?source:undefined);
-  if(!playableSource){if(candidate)unavailableCandidate(source);if(active(request))await speak(request,title,accent);return;}
+  const playableSource=prepared||(sharedReview||candidate?await recordingFile(source,french?10000:candidate?6000:14000):source)||(!candidate?source:undefined);
+  if(!playableSource){if(candidate)unavailableCandidate(source);if(active(request))await speak(request,title,accent,language);return;}
   if (!active(request)) return;
   let fallbackStarted = false;
   let startTimer:ReturnType<typeof setTimeout>|undefined;
@@ -302,7 +317,7 @@ export async function pronounce({ owner, text, accent = 'UK', recording, audio, 
     if (fallbackStarted || !active(request)) return;
     fallbackStarted = true;
     remove(); audio.pause();discardRecording(source!);if(candidate)unavailableCandidate(source!);
-    void speak(request, title, accent);
+    void speak(request, title, accent,language);
   };
   // A gesture-blocked recording remains available for an explicit retry.
   // A late native error from the previous source must not switch it to speech.

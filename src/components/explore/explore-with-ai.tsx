@@ -12,6 +12,7 @@ import {requestExplore} from '@/lib/ai-client';
 import {formIsComposing,imeBlocksSubmit} from '@/lib/ime';
 import {editedExploreTerm,exploreKey,exploreText,type ExploreInput,type ExploreSave,type ExploreTerm} from '@/lib/explore';
 import {learningLanguages,targetText,type LearningCollection} from '@/lib/collections';
+import {primaryMeaning} from '@/lib/learning-quality';
 import {stopPronunciation} from '@/lib/pronunciation';
 import {emptyExplore,keepExplore,readExplore,type ExploreSession} from './explore-session';
 import styles from './explore.module.css';
@@ -28,6 +29,7 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
  const target=collection?.target_language||'en',explanation=collection?.explanation_language||'zh-CN',level=collection?.proficiency_level||'unspecified';
  const scope=JSON.stringify([owner,collection?.id,target,explanation,level]);
  const [session,setSession]=useState(()=>readExplore(scope,{target,explanation,level})),state=useRef(session);
+ const [bulkProgress,setBulkProgress]=useState('');
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saveErrors,setSaveErrors]=useState<Record<string,string>>({}),[saving,setSaving]=useState<string[]>([]),[batchBusy,setBatchBusy]=useState(false),[saveNotice,setSaveNotice]=useState(''),[editing,setEditing]=useState<string[]>([]),[ideas,setIdeas]=useState(0),[storageWarning,setStorageWarning]=useState(false),[confirmNew,setConfirmNew]=useState(false);
  const lastAttempt=useRef<string|undefined>(undefined);
  const body=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),active=useRef<AbortController|null>(null),saveLocks=useRef(new Set<string>()),batchLock=useRef(false),alive=useRef(true),ids=useRef(new Map<string,{fingerprint:string;id:string}>());
@@ -39,7 +41,7 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
  const entries=session.batches.flatMap(batch=>batch.result.items);
  const eligible=entries.filter(item=>!known.has(exploreKey(edited(item,session).term)));
  const directions=session.batches.at(-1)?.result.directions||[];
- const canContinue=session.followups.length<6&&entries.length<70;
+ const canContinue=session.followups.length<6&&entries.length<140;
  const composition=()=>!!body.current&&formIsComposing(body.current);
  function close(){if(composition())return;active.current?.abort();active.current=null;setBusy(false);if(body.current)update(s=>({...s,scroll:body.current!.scrollTop}));stopPronunciation();setOpen(false);}
  async function generate(followup?:string){
@@ -54,7 +56,7 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
    const result=await requestExplore(collection.id,input,controller.signal);if(controller.signal.aborted||!alive.current)return;
    // Prioritise new terms once when a batch arrives; saving never reorders rows.
    const libraryKeys=new Set([...library.map(item=>item.word),...state.current.saved].map(exploreKey));
-   const ordered={...result,items:[...result.items].sort((a,b)=>Number(libraryKeys.has(exploreKey(a.term)))-Number(libraryKeys.has(exploreKey(b.term))))};
+   const ordered=result.complete_set?result:{...result,items:[...result.items].sort((a,b)=>Number(libraryKeys.has(exploreKey(a.term)))-Number(libraryKeys.has(exploreKey(b.term))))};
    update(s=>({...s,followups,followup:'',batches:[...s.batches,{label:more||topic,result:ordered}]}));
   }catch(e){if(!controller.signal.aborted&&alive.current)setError(e instanceof Error?e.message:'Exploration is unavailable. Your draft is kept.');}
   finally{if(active.current===controller){active.current=null;if(alive.current)setBusy(false);}}
@@ -77,18 +79,18 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
  }
  async function saveAll(){
   if(batchLock.current||saveLocks.current.size||composition())return;
-  batchLock.current=true;setBatchBusy(true);setSaveNotice('');let saved=0,failed=0;
+  batchLock.current=true;setBatchBusy(true);setSaveNotice('');setBulkProgress('Preparing…');let saved=0,failed=0;
   const list=entries.filter(item=>!known.has(exploreKey(edited(item).term)));
-  const seen=new Set(known);
-  try{for(const original of list){if(!alive.current)break;const item=edited(original),key=exploreKey(item.term);if(seen.has(key))continue;const result=await save(original);if(result==='saved'){saved++;seen.add(key);}else if(result==='failed')failed++;}}
-  finally{batchLock.current=false;if(alive.current){setBatchBusy(false);setSaveNotice(`${saved} saved${failed?` · ${failed} couldn’t save — retry individually or Save all new`:''}. Existing entries were kept.`);}}
+  const seen=new Set(known);let processed=0;
+  try{for(const original of list){if(!alive.current)break;const item=edited(original),key=exploreKey(item.term);if(seen.has(key))continue;const result=await save(original);if(result==='saved'){saved++;seen.add(key);}else if(result==='failed')failed++;processed++;if(alive.current)setBulkProgress(`${processed} / ${list.length} checked · ${saved} saved${failed?` · ${failed} to retry`:''}`);}}
+  finally{batchLock.current=false;if(alive.current){setBatchBusy(false);setBulkProgress('');setSaveNotice(`${saved} saved${failed?` · ${failed} couldn’t save — retry individually or Save all new`:''}. Existing entries were kept.`);}}
  }
  function newTopic(){if(batchLock.current||saveLocks.current.size||composition())return;active.current?.abort();active.current=null;setBusy(false);update(()=>emptyExplore());setError('');setEditing([]);setSaveErrors({});setSaveNotice('');setConfirmNew(false);if(body.current)body.current.scrollTop=0;}
  return <>
   <button ref={trigger} type="button" className={`text-button ${styles.entry}`} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}><Icon name="discover" size={16}/> Explore with AI</button>
-  {open&&<Sheet title="Explore with AI" onClose={close} onBackdrop portal bodyRef={body} returnFocus={trigger}>
+  {open&&<Sheet title="Explore with AI" swipe={editing.length===0&&!batchBusy&&!saving.length} onClose={close} onBackdrop portal bodyRef={body} returnFocus={trigger}>
    <div className={styles.explore} data-explore data-language-target={target}>
-    <p className={styles.disclosure}>Your prompt and follow-ups are sent to Gemini. AI suggestions are not verified dictionary entries. Complete reference sets are labelled separately. {learningLanguages[target].label} · {explanation==='zh-CN'?'中文解释':'English explanations'}</p>
+    <p className={styles.disclosure}>Your prompt and follow-ups are sent to Gemini. AI suggestions need your judgment. {learningLanguages[target].label} · {explanation==='zh-CN'?'中文解释':'English explanations'}</p>
     {!collection||!owner?<p role="status">Choose a learning Collection and sign in to explore. Regular Add remains available.</p>:<>
     {!session.batches.length?<>
      <form className={styles.promptForm} onSubmit={event=>{event.preventDefault();event.stopPropagation();if(!imeBlocksSubmit(event.currentTarget,event.timeStamp))void generate();}}>
@@ -99,16 +101,17 @@ export function ExploreWithAi({collection,owner,library,onSave,disabled=false}:{
     </>:<>
      <div className={styles.topic}><strong>{session.topic}</strong><button type="button" className="text-button" disabled={batchBusy||saving.length>0} onClick={()=>setConfirmNew(true)}>New topic</button></div>
      {confirmNew&&<div className={styles.notice} role="group" aria-label="Start a new topic?"><p>Replace this exploration? Saved entries stay in your Library.</p><Button variant="secondary" size="small" onClick={()=>setConfirmNew(false)}>Keep exploring</Button><Button size="small" onClick={newTopic}>Start new topic</Button></div>}
-     <div className={styles.resultTools}><span>{entries.length} suggestions</span>{eligible.length>0&&<Button variant="secondary" size="small" compactSurface disabled={batchBusy||saving.length>0} aria-busy={batchBusy} onClick={()=>void saveAll()}>{batchBusy?'Saving…':'Save all new'}</Button>}</div>
-     {session.batches.map((batch,index)=>{const groups=[...new Set(batch.result.items.map(item=>item.semantic_category))];return <section className={styles.batch} key={index} aria-label={index?batch.label:'Vocabulary suggestions'}>
+     <div className={styles.resultTools}><span role="status">{batchBusy?bulkProgress:`${entries.length} suggestions · ${entries.length-eligible.length} saved`}</span>{eligible.length>0&&<Button variant="secondary" size="small" compactSurface disabled={batchBusy||saving.length>0} aria-busy={batchBusy} onClick={()=>void saveAll()}>{batchBusy?'Saving…':'Save all new'}</Button>}</div>
+     {session.batches.map((batch,index)=>{const categories=[...new Set(batch.result.items.map(item=>item.semantic_category))],fragmented=!batch.result.complete_set&&(categories.length>3||categories.some(category=>batch.result.items.filter(item=>item.semantic_category===category).length<2)),groups=fragmented?['']:categories;return <section className={styles.batch} key={index} aria-label={index?batch.label:'Vocabulary suggestions'}>
       {batch.result.complete_set&&<p className={styles.disclosure}><a href={batch.result.complete_set.source} target="_blank" rel="noreferrer">Complete reference set · {batch.result.complete_set.count} / {batch.result.complete_set.expected}</a></p>}
       {index>0&&<p className={styles.followupLabel}>{batch.label}</p>}
       {!batch.result.items.length&&<p role="status" className={styles.disclosure}>No new useful vocabulary was returned. Refine your request below.</p>}
-      {groups.map(group=><section key={group} className={styles.group}>{group&&<h3 lang={explanation}>{group}</h3>}<div className={styles.itemsGrid}>{batch.result.items.filter(item=>item.semantic_category===group).map(original=>{
-       const key=exploreKey(original.term),item=edited(original,session),isSaved=known.has(exploreKey(item.term)),expanded=session.expanded.includes(key),edit=editing.includes(key);
+      {groups.map(group=><section key={group} className={styles.group}>{group&&<h3 lang={explanation}>{group}</h3>}<div className={styles.itemsGrid}>{batch.result.items.filter(item=>fragmented||item.semantic_category===group).map(original=>{
+       const key=exploreKey(original.term),item=edited(original,session),preview=primaryMeaning(item.short_meaning,explanation==='zh-CN'?48:90),isSaved=known.has(exploreKey(item.term)),expanded=session.expanded.includes(key),edit=editing.includes(key);
        return <article key={key} className={styles.item} data-wide={expanded||item.term.length>22||item.term.trim().split(/\s+/).length>2||undefined} data-saved={isSaved||undefined} data-explore-term={original.term}>
-        <div className={styles.row}><button type="button" className={styles.term} aria-label={'Explore '+item.term} aria-expanded={expanded} onClick={()=>toggle(key)}><strong lang={target}>{item.term||original.term}</strong><span lang={explanation}>{item.short_meaning}</span></button><IconButton icon={isSaved?'check':'add'} label={(isSaved?'Saved ':'Save ')+item.term} disabled={isSaved||batchBusy||saving.length>0} aria-busy={saving.includes(key)} onClick={()=>void save(original)}/></div>
+        <div className={styles.row}><button type="button" className={styles.term} aria-label={'Explore '+item.term} aria-expanded={expanded} onClick={()=>toggle(key)}><strong lang={target}>{item.term||original.term}</strong><span lang={explanation}>{preview} <Icon name="chevronDown" size={16}/></span></button><IconButton icon={isSaved?'check':'add'} label={(isSaved?'Saved ':'Save ')+item.term} disabled={isSaved||batchBusy||saving.length>0} aria-busy={saving.includes(key)} onClick={()=>void save(original)}/></div>
         <Collapse open={expanded}><div className={styles.details}>
+         {preview!==item.short_meaning&&<p lang={explanation}>{item.short_meaning}</p>}
          {item.usage_note&&<p lang={explanation}>{item.usage_note}</p>}
          {item.example&&<div className={styles.example}><p lang={target}><HighlightWord text={item.example} target={item.term} language={target}/></p>{item.example_translation&&<p lang={explanation}>{item.example_translation}</p>}</div>}
          <div className={styles.actions}><PronunciationControl text={item.term} language={target} compact/><DictionaryButton word={item.term} meaning={item.short_meaning} example={item.example} collection={collection} savedWords={[...library.map(x=>x.word),...session.saved]} onRelatedSave={onSave}/>{!isSaved&&<button className="text-button" type="button" disabled={batchBusy||saving.length>0} aria-expanded={edit} onClick={()=>setEditing(s=>s.includes(key)?s.filter(x=>x!==key):[...s,key])}>Edit before saving</button>}</div>

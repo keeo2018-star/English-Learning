@@ -25,7 +25,7 @@ export function PronunciationControl({ text, accent = 'UK', recording, phonetic,
       <Icon name="volume" size={compact?20:16}/>{label||(!compact&&(language==='en'?accent:'Pronunciation'))}
     </Button>
     <audio ref={audio} hidden preload="none" src={recording || undefined} />
-    {(status==='error'||!available)&&<small role="status">{showErrors?'Pronunciation unavailable. Tap the speaker to retry.':'Pronunciation unavailable.'}</small>}
-    {status==='blocked'&&<small role="status">Tap the speaker to enable pronunciation.</small>}
+    {(status==='error'||!available)&&<small role="status"><span title="Tap the speaker to retry pronunciation">{showErrors?'Audio unavailable · retry':'Audio unavailable'}</span></small>}
+    {status==='blocked'&&<small role="status">Tap to enable audio.</small>}
   </span>;
 }
