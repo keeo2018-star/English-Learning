@@ -156,7 +156,12 @@ export default function Workspace({
         const queued=await pendingReviews(u.id).catch(()=>[]),local=await storedLibrary(u.id).catch(()=>null)||offlineLibrary(u.id)||cached;
         if(version!==loadVersion.current||accountId.current!==u.id)return;
         const pendingIds=new Set(queued.map(e=>e.itemId)),localById=new Map(local?.map(row=>[row.id,row])||[]);const merged=all.map(row=>pendingIds.has(row.id)?localById.get(row.id)||row:row);
-        setWords(merged);rememberLibrary(u.id,merged);prepareOfflineIdentity(u.id);
+        // WebKit may abort pending IndexedDB work when the page closes. Publish
+        // refreshed meanings only after their owner-scoped snapshot commits.
+        const persisted=await rememberLibrary(u.id,merged);
+        if(version!==loadVersion.current||accountId.current!==u.id)return;
+        setWords(merged);prepareOfflineIdentity(u.id);
+        if(!persisted)setOfflineNotice('Latest Library is available online. Offline storage could not be updated.');
       } else if (!supabase) {
         const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
         if (!Array.isArray(saved))

@@ -80,3 +80,9 @@ test('Random Review completion survives localStorage session-write failure using
 test('Home learning cards navigate to prepared Random Review and Library while actually offline',async({page,context})=>{
  const state=fixture();await prepare(page,state);await context.setOffline(true);await page.goto('/');await page.getByRole('link',{name:'Random Review',exact:true}).click();await expect(page.locator('.review-card h2')).toHaveText(base.word);await page.goto('/');await page.getByRole('link',{name:'Library',exact:true}).click();await expect(page.getByRole('heading',{name:base.word,exact:true})).toBeVisible();
 });
+
+test('failed durable Library storage keeps current online meanings visible with an honest offline notice',async({page})=>{
+ const state=fixture();await mock(page,state);
+ await page.addInitScript(()=>{const original=IDBDatabase.prototype.transaction;IDBDatabase.prototype.transaction=function(this:IDBDatabase,...args:Parameters<IDBDatabase['transaction']>){const names=typeof args[0]==='string'?[args[0]]:Array.from(args[0]);if(args[1]==='readwrite'&&names.includes('libraries'))throw new DOMException('Offline quota exceeded','QuotaExceededError');return original.apply(this,args);};});
+ await page.goto('/library');await expect(page.getByRole('heading',{name:base.word,exact:true})).toBeVisible();await expect(page.getByText('Latest Library is available online. Offline storage could not be updated.',{exact:true})).toBeVisible();
+});

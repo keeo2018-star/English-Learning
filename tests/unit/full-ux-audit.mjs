@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {frenchHeadword,frenchMetadataUrl,frenchRecordingMetadata,frenchRecording} from '../../src/lib/french-pronunciation.ts';
+import {frenchHeadword,frenchMetadataUrl,frenchRecordingMetadata,frenchRecording,frenchSpeechSource} from '../../src/lib/french-pronunciation.ts';
 import {frenchNumber,numberMeaning} from '../../src/lib/french-numbers.ts';
 import {completeExploreSet} from '../../src/lib/explore-reference.ts';
 import {parseExplore,exploreRequest} from '../../src/lib/explore.ts';
@@ -29,4 +29,26 @@ test('French metadata requests are bounded, deduplicated and negatively cached w
  assert.deepEqual(await Promise.all([frenchRecording('nuance',provider),frenchRecording('nuance',provider)]),[source,source]);assert.equal(calls,1);assert.equal(await frenchRecording('nuance',provider),source);assert.equal(calls,1);
  let failed=0;const unavailable=async()=>{failed++;return new Response('',{status:503});};assert.equal(await frenchRecording('introuvable',unavailable),undefined);assert.equal(await frenchRecording('introuvable',unavailable),undefined);assert.equal(failed,1);
  assert.equal(await frenchRecording('immense',async()=>new Response('x'.repeat(256*1024+1))),undefined);
+});
+
+test('French online speech fallback is fixed to French, bounded and never accepts a provider URL',()=>{
+ for(const text of ['trois','aujourd’hui','beaucoup','je voudrais','s’il vous plaît','Je voudrais trois cafés, s’il vous plaît.']){const u=new URL(frenchSpeechSource(text));assert.equal(u.origin,'https://dict.youdao.com');assert.equal(u.searchParams.get('le'),'fr');assert.equal(u.searchParams.get('audio'),text.replaceAll('’',"'"));}
+ for(const text of ['https://evil.test','三个','a'.repeat(121),'hello<script>'])assert.equal(frenchSpeechSource(text),undefined);
+});
+
+test('pronunciation proxy prefers native French and falls back only to fixed French speech, with bounded errors',async()=>{
+ const fs=await import('node:fs/promises'),ts=await import('typescript');
+ const helper=new URL('../../src/lib/french-pronunciation.ts',import.meta.url).href;
+ const stub='data:text/javascript,'+encodeURIComponent(`import {frenchHeadword,frenchSpeechSource} from ${JSON.stringify(helper)}; export {frenchSpeechSource};export async function frenchRecording(word){return frenchHeadword(word)?'https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cc/Fr-Trois.ogg/Fr-Trois.ogg.mp3':undefined;}`);
+ let source=ts.transpileModule(await fs.readFile(new URL('../../src/app/api/pronunciation/route.ts',import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+ source=source.replaceAll("'@/lib/french-pronunciation'",JSON.stringify(stub)).replaceAll("'@/lib/audio-source'",JSON.stringify(new URL('../../src/lib/audio-source.ts',import.meta.url).href)).replace('fetcher = fetch','fetcher = globalThis.__frenchProxyFetch');
+ const {GET}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+ let calls=[],native=true,fail=false;
+ globalThis.__frenchProxyFetch=async(url,options)=>{calls.push(url);assert.equal(options.redirect,'error');assert(options.signal instanceof AbortSignal);if(fail||(!native&&new URL(url).hostname==='upload.wikimedia.org'))return new Response('',{status:503});return new Response(new Uint8Array([82,73,70,70]),{headers:{'Content-Type':'audio/wav'}});};
+ try{
+  let response=await GET(new Request('https://noted.test/api/pronunciation?language=fr&word=trois'));assert.equal(response.status,200);assert.match(response.headers.get('X-Noted-Audio-Source'),/Wikimedia/);assert.equal(calls.length,1);
+  calls=[];native=false;response=await GET(new Request('https://noted.test/api/pronunciation?language=fr&word=trois&source=https://evil.test'));assert.equal(response.status,200);assert.equal(response.headers.get('X-Noted-Audio-Source'),'Youdao French TTS');assert.equal(calls.length,2);assert.equal(new URL(calls[1]).searchParams.get('le'),'fr');assert(!calls.some(x=>x.includes('evil.test')));
+  calls=[];fail=true;assert.equal((await GET(new Request('https://noted.test/api/pronunciation?language=fr&word=trois'))).status,502);assert.equal(calls.length,2);
+  calls=[];assert.equal((await GET(new Request('https://noted.test/api/pronunciation?source=https://evil.test'))).status,400);assert.equal(calls.length,0);
+ }finally{delete globalThis.__frenchProxyFetch;}
 });

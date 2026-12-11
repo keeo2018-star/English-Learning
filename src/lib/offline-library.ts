@@ -3,8 +3,9 @@ import type { LearningItem } from './learning';
 const prefix = 'noted-offline-library-v1:';
 // Owner-scoped snapshots; never cache authenticated HTTP responses in the service worker.
 export function rememberLibrary(owner: string, items: LearningItem[], persist=true) {
-  if(persist)void storeLibrary(owner,items).catch(()=>{});
+  const committed=persist?storeLibrary(owner,items).then(()=>true,()=>false):Promise.resolve(true);
   try { localStorage.setItem(prefix+owner,JSON.stringify(items)); } catch { /* Storage quota cannot interrupt learning. */ }
+  return committed;
 }
 export function offlineLibrary(owner: string): LearningItem[] | null {
   try {
